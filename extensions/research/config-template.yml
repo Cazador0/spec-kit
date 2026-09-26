@@ -1,0 +1,38 @@
+# Spec-Driven Research — engine configuration
+# Installed as .specify/extensions/research/research-config.yml.
+# Local overrides: research-config.local.yml (gitignore it).
+# Environment overrides: SPECKIT_RESEARCH_<KEY>, e.g. SPECKIT_RESEARCH_TURN_BUDGET=50
+# Keep keys top-level scalars: the Bash and PowerShell engines read this file without a YAML library.
+
+# Where research topics live (research/###-topic). Separate from specs/ so
+# research never collides with SDD feature numbering.
+research_root: research
+
+# Maximum TURN entries per topic (constitution Article VII).
+turn_budget: 200
+
+# Checkpoint cadence in turns; 0 disables automatic checkpoints.
+checkpoint_every: 10
+
+# git-commit the topic directory at each checkpoint (only that directory).
+auto_commit: true
+
+# Parallel research-worker subagents per dispatch, and the hard ceiling.
+max_workers: 3
+worker_cap: 5
+
+# PreToolUse guard: refuse new web/MCP research calls after this many
+# unrecorded research actions. 0 disables the guard.
+note_debt_limit: 12
+
+# Stop hook: consecutive blocks before the turn may end (a violation is logged).
+max_stop_blocks: 2
+
+# Coverage gate: distinct sources required per research question.
+min_sources_per_rq: 2
+
+# TURN entries included in the resume pack (SessionStart hook, resume command).
+context_turns: 3
+
+# TURNs per /speckit.research.run invocation (and per workflow loop iteration).
+run_batch: 10

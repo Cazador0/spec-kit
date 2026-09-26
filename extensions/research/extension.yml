@@ -1,0 +1,93 @@
+schema_version: "1.0"
+
+extension:
+  id: research
+  name: "Spec-Driven Research"
+  version: "0.1.0"
+  description: "Many-turn research with a note on every turn: JSON evidence ledger, turn log, parallel workers, quality gates"
+  author: spec-kit-core
+  repository: https://github.com/github/spec-kit
+  license: MIT
+
+requires:
+  # The ".dev0" lower bound lets development builds (e.g. 0.8.5.dev0) satisfy the range.
+  speckit_version: ">=0.7.2.dev0,<2.0.0"
+  tools:
+    - name: jq
+      required: true
+      version: ">=1.6"
+    - name: git
+      required: false
+
+provides:
+  commands:
+    - name: speckit.research.start
+      file: commands/speckit.research.start.md
+      description: "Create a research/###-topic workspace and draft research-spec.md"
+    - name: speckit.research.clarify
+      file: commands/speckit.research.clarify.md
+      description: "Resolve [NEEDS CLARIFICATION] markers in the research spec"
+    - name: speckit.research.plan
+      file: commands/speckit.research.plan.md
+      description: "Produce research-plan.md: method, sources, budget and gates"
+    - name: speckit.research.tasks
+      file: commands/speckit.research.tasks.md
+      description: "Generate research-tasks.md with [P] and [RQ#] markers"
+    - name: speckit.research.turn
+      file: commands/speckit.research.turn.md
+      description: "Run exactly one READ → ACT → RECORD research turn"
+    - name: speckit.research.run
+      file: commands/speckit.research.run.md
+      description: "Loop research turns and fan [P] tasks out to parallel workers"
+    - name: speckit.research.verify
+      file: commands/speckit.research.verify.md
+      description: "Verify every finding against its sources and run the evidence gates"
+    - name: speckit.research.synthesize
+      file: commands/speckit.research.synthesize.md
+      description: "Write synthesis.md from verified findings only"
+    - name: speckit.research.resume
+      file: commands/speckit.research.resume.md
+      description: "Rebuild context from state.json and the turn log after a reset"
+    - name: speckit.research.status
+      file: commands/speckit.research.status.md
+      description: "Report progress, gates, workers and open questions"
+    - name: speckit.research.pause
+      file: commands/speckit.research.pause.md
+      description: "Pause the active research topic and idle the enforcement hooks"
+    - name: speckit.research.setup
+      file: commands/speckit.research.setup.md
+      description: "Install the research constitution, Claude Code hooks and research-worker agent"
+
+  config:
+    - name: "research-config.yml"
+      template: "config-template.yml"
+      description: "Research engine configuration (budgets, checkpoints, workers, gates)"
+      required: false
+
+hooks:
+  after_plan:
+    command: speckit.research.start
+    optional: true
+    prompt: "Open a Spec-Driven Research topic for unknowns the plan could not resolve?"
+    description: "Turn unresolved plan unknowns into a tracked research topic"
+
+tags:
+  - "research"
+  - "notes"
+  - "continuity"
+  - "evidence"
+  - "agents"
+
+config:
+  defaults:
+    research_root: research
+    turn_budget: 200
+    checkpoint_every: 10
+    auto_commit: true
+    max_workers: 3
+    worker_cap: 5
+    note_debt_limit: 12
+    max_stop_blocks: 2
+    min_sources_per_rq: 2
+    context_turns: 3
+    run_batch: 10

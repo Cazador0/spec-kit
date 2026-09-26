@@ -637,6 +637,7 @@ Usage: research.sh <command> [--dir <topic>] [args]
   worker dispatch T###...|--auto | worker finish T### [--input] | worker merge T###...|--all | worker status
   check [--gate <scope|plan|tasks|coverage|verification|synthesis|integrity|all>] [--strict]
   status [--json] | list [--json] | context [--turns N] [--format md|hook] | loop-status [--json]
+  scaffold <plan|tasks|synthesis|checklist|spec> [--force]   create a topic file from its template
   render | checkpoint [--reason <text>] | activate | pause
   setup [--claude] [--constitution] [--shell sh|ps] [--allow-headless] [--uninstall]
   hook <post-tool-use|pre-tool-use|stop|subagent-stop|session-start|pre-compact>
@@ -932,10 +933,37 @@ cmd_task() {
     esac
 }
 
+cmd_scaffold() {
+    local what="${1:-}" force=false
+    [ $# -gt 0 ] && shift
+    while [ $# -gt 0 ]; do case "$1" in --force) force=true; shift ;; *) shift ;; esac; done
+    local tpl dest
+    case "$what" in
+        plan) tpl=research-plan-template; dest="research-plan.md" ;;
+        tasks) tpl=research-tasks-template; dest="research-tasks.md" ;;
+        synthesis) tpl=synthesis-template; dest="synthesis.md" ;;
+        checklist) tpl=research-checklist-template; dest="checklists/research-quality.md" ;;
+        spec) tpl=research-spec-template; dest="research-spec.md" ;;
+        *) _die "Usage: research.sh scaffold <plan|tasks|synthesis|checklist|spec> [--force]" ;;
+    esac
+    _require_topic "$OPT_DIR"
+    _lock "$TOPIC_DIR"
+    local path="$TOPIC_DIR/$dest" created=false
+    if [ ! -f "$path" ] || [ "$force" = "true" ]; then
+        mkdir -p "$(dirname "$path")"
+        _render_template "$tpl" "$(_state_get '.topic')" "$TOPIC_ID" > "$path.tmp.$$" \
+            || { rm -f "$path.tmp.$$"; _die "Template $tpl not found"; }
+        mv -f "$path.tmp.$$" "$path"
+        created=true
+    fi
+    jq -n --arg p "$path" --arg t "$(_template_path "$tpl" || true)" --argjson c "$created" \
+        '{PATH: $p, TEMPLATE: $t, CREATED: $c, NOTE: (if $c then "Replace every [FILL: ...] marker." else "File already existed; left unchanged (use --force to reset)." end)}'
+}
+
 # Gates required to enter each phase.
 _phase_requirements() {
     case "$1" in
-        clarify|plan) printf 'scope' ;;
+        plan) printf 'scope' ;;
         tasks) printf 'scope plan' ;;
         evidence) printf 'plan tasks' ;;
         verify) printf 'evidence-done' ;;
@@ -1520,6 +1548,7 @@ main() {
         context) cmd_context "$@" ;;
         loop-status) cmd_loop_status "$@" ;;
         render) cmd_render "$@" ;;
+        scaffold) cmd_scaffold "$@" ;;
         checkpoint) cmd_checkpoint "$@" ;;
         activate|resume) cmd_activate "$@" ;;
         pause|deactivate) cmd_pause "$@" ;;

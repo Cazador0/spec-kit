@@ -1,0 +1,8 @@
+# Development-only files excluded from `specify extension add`
+tests/
+__pycache__/
+*.pyc
+.pytest_cache/
+skill/dist/
+runner/.venv/
+runner/*.egg-info/
