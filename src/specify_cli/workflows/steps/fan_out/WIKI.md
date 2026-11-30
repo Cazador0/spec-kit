@@ -34,5 +34,32 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`FanOutStep` (`type: fan-out`) runs one step template once per item of a list, such as one agent call per task file.
+
+## How it works
+
+1. Evaluate `items` (an expression) and keep it only if it is a list, else use `[]`.
+2. Return output `items`, `max_concurrency` (default 1), `step_template` (the `step:` mapping) and `item_count`.
+3. The engine then runs the template for each item in order (`engine.py:661`), with `context.item` set and the id `<fan id>:<template id>:<index>`. It stores the per-item outputs under `output.results` of the fan-out step and clears `context.item`.
+
+## Algorithms and business logic
+
+- Empty list or missing template: `results` is `[]`.
+- If an item pauses, fails or aborts, the loop stops and the run takes that status.
+- `validate()` requires `items` and a `step` mapping. The engine validator checks the template with a fresh id set, because runtime ids are generated.
+
+## Relationships
+
+Imports `workflows.base` and `workflows.expressions`. Pairs with `fan-in`.
+
+## Extension points and gotchas
+
+- `max_concurrency` is accepted and not enforced. Items run one at a time.
+- Templates read the current item as `{{ item }}`.
+
+## Tests
+
+`tests/test_workflows.py::TestFanOutStep`.
 <!-- wiki:narrative:end -->

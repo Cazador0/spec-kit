@@ -34,5 +34,32 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`DoWhileStep` (`type: do-while`) runs nested steps at least once, then repeats while a condition is true. The folder is `do_while`.
+
+## How it works
+
+1. `execute()` always returns the `steps:` list as `next_steps`. Output: `condition`, `max_iterations`, `loop_type: do-while`.
+2. After the first pass the engine evaluates `condition` and runs more passes (`engine.py:632-660`).
+
+## Algorithms and business logic
+
+- `max_iterations` defaults to 10, minimum 1. The cap counts the first pass.
+- The condition is read from the YAML each time, so it sees the results of the pass that just ran, for example `{{ steps.check.output.exit_code != 0 }}`.
+- Pass 2 and later use ids `<id>:<child id>:<n>`.
+- `validate()` requires `condition`, a valid `max_iterations` and a list for `steps`.
+
+## Relationships
+
+Imports `workflows.base`. It does not import the expression module, because the engine evaluates the condition.
+
+## Extension points and gotchas
+
+- The class defaults `condition` to the string `"false"`, but validation rejects a missing condition first.
+- The first pass has no condition check at all.
+
+## Tests
+
+`tests/test_workflows.py::TestDoWhileStep`.
 <!-- wiki:narrative:end -->

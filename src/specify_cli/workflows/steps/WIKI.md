@@ -37,5 +37,39 @@ Direct files: 1 · Recursive files: 11 · Recursive code files: 11
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder holds the 10 built-in step types of the workflow engine, one subpackage per type. The folder's own `__init__.py` has one line and no code. `workflows/__init__.py` imports each subpackage class and registers it in `STEP_REGISTRY`.
+
+## How it works
+
+Each subpackage defines one `StepBase` subclass with a `type_key` and two methods: `execute(config, context)` returning a `StepResult`, and `validate(config)` returning error strings. The engine looks a step up by the `type:` value in the YAML.
+
+| Folder | `type:` key | Role |
+|---|---|---|
+| `command/` | `command` (default) | run a Spec Kit command through an agent CLI |
+| `prompt/` | `prompt` | send a free-form prompt to an agent CLI |
+| `shell/` | `shell` | run a local shell command |
+| `gate/` | `gate` | ask a human to approve or reject |
+| `if_then/` | `if` | branch on a condition |
+| `switch/` | `switch` | multi-way branch on a value |
+| `while_loop/` | `while` | loop while a condition holds |
+| `do_while/` | `do-while` | loop at least once |
+| `fan_out/` | `fan-out` | run a step template per item |
+| `fan_in/` | `fan-in` | collect earlier step outputs |
+
+Steps never run nested steps themselves. Control-flow steps return `next_steps` or an item list and the engine does the running.
+
+## Key data structures
+
+All steps share `StepContext`, `StepResult` and `StepStatus` from `workflows/base.py`. Folder names differ from type keys where the key is not a valid Python name (`if_then` and `if`, `while_loop` and `while`).
+
+## Extension points and gotchas
+
+- To add a type, create `steps/<name>/__init__.py`, then import and `_register_step()` it in `workflows/__init__.py`. A duplicate key raises `KeyError`.
+- Base `validate()` only checks that `id` exists. Each step adds its own required fields.
+
+## Tests
+
+`tests/test_workflows.py` has one test class per step type: `TestCommandStep`, `TestPromptStep`, `TestShellStep`, `TestGateStep`, `TestIfThenStep`, `TestSwitchStep`, `TestWhileStep`, `TestDoWhileStep`, `TestFanOutStep`, `TestFanInStep`.
 <!-- wiki:narrative:end -->

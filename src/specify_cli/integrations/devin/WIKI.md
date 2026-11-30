@@ -34,5 +34,44 @@ _None._
 - Tests that import this folder: [`tests/integrations/test_integration_devin.py`](../../../../tests/integrations/test_integration_devin.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`DevinIntegration` installs the Spec Kit commands for Devin for Terminal. Registry key: `devin`. Base class: `SkillsIntegration`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration devin` and `specify integration install devin` call it. Devin for Terminal reads skills from `.devin/skills/` and context from `AGENTS.md`. `--skills` defaults to true.
+
+## How it works
+
+The class sets only metadata. `setup()` is inherited from `SkillsIntegration` (`base.py:1381`).
+
+1. `list_command_templates()` returns the 9 `.md` files of `templates/commands/` (or `core_pack/commands/` in a wheel).
+2. `process_template()` fills `{SCRIPT}` from the `scripts:` frontmatter, strips that block, keeps `$ARGUMENTS` as the argument placeholder, sets `__AGENT__` to `devin` and `__CONTEXT_FILE__` to `AGENTS.md`, then expands `__SPECKIT_COMMAND_X__` with separator `-`.
+3. Each result becomes `.devin/skills/speckit-<name>/SKILL.md` with double-quoted frontmatter values: `name`, `description`, `compatibility`, `metadata.author`, `metadata.source`.
+4. `write_file_and_record()` hashes each file into the manifest `.specify/integrations/devin.manifest.json`.
+5. `upsert_context_section()` adds a managed block between `<!-- SPECKIT START -->` and `<!-- SPECKIT END -->` in `AGENTS.md`.
+
+## Key data structures
+
+- `config`: name `Devin for Terminal`, folder `.devin/`, commands_subdir `skills`, requires_cli `True`, install URL https://cli.devin.ai/docs.
+- `registrar_config`: dir `.devin/skills`, format `markdown`, args `$ARGUMENTS`, extension `/SKILL.md`. `CommandRegistrar` uses it to place extension and preset commands.
+- `context_file = "AGENTS.md"`. `multi_install_safe = False`.
+
+## Algorithms and business logic
+
+- No overrides. Output format and file naming come from the base class.
+- `build_exec_args()` is overridden (`devin/__init__.py:35`): `["devin", "-p", <prompt>]` plus `--model`. Devin has no JSON output flag, so `output_json=True` is ignored and plain text comes back.
+
+## Relationships
+
+- Imports `SkillsIntegration` from `src/specify_cli/integrations/base.py`.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("devin")`.
+- Writes under `.devin/`, to `AGENTS.md` and to `.specify/integrations/devin.manifest.json`.
+
+## Extension points and gotchas
+
+- It shares `AGENTS.md` with other agents, so it is not multi-install safe.
+- Installing it beside another integration needs `--force`, because it is not declared multi-install safe.
+
+## Tests
+
+`tests/integrations/test_integration_devin.py` defines `TestDevinIntegration(SkillsIntegrationTests)`. It sets `KEY`, `FOLDER`, `COMMANDS_SUBDIR`, `REGISTRAR_DIR` and `CONTEXT_FILE`. The mixin in `test_integration_base_skills.py` supplies 27 tests: registration, config values, file creation and placement, template processing, manifest tracking, install and uninstall round trip, modified-file survival, context section upsert and removal, `--ai` auto-promotion, and the full file inventory for `sh` and `ps`.
+`TestDevinBuildExecArgs` pins that args are not `None`, that no `--output-format` flag appears, and that `--model` passes through.
 <!-- wiki:narrative:end -->

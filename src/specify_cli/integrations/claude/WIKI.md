@@ -40,5 +40,49 @@ _None._
 - Tests that import this folder: [`tests/integrations/test_integration_claude.py`](../../../../tests/integrations/test_integration_claude.py), [`tests/test_workflows.py`](../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`ClaudeIntegration` installs the Spec Kit commands for Claude Code. Registry key: `claude`. Base class: `SkillsIntegration`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration claude` and `specify integration install claude` call it. Claude Code reads skills from `.claude/skills/speckit-<name>/SKILL.md`. It is the reference implementation of a skills agent with post-processing.
+
+## How it works
+
+`setup()` extends `SkillsIntegration.setup()` (`base.py:1381`). The base steps are:
+
+1. `list_command_templates()` returns the 9 `.md` files of `templates/commands/` (or `core_pack/commands/` in a wheel).
+2. `process_template()` fills `{SCRIPT}` from the `scripts:` frontmatter, strips that block, keeps `$ARGUMENTS` as the argument placeholder, sets `__AGENT__` to `claude` and `__CONTEXT_FILE__` to `CLAUDE.md`, then expands `__SPECKIT_COMMAND_X__` with separator `-`.
+3. Each result becomes `.claude/skills/speckit-<name>/SKILL.md` with double-quoted frontmatter values: `name`, `description`, `compatibility`, `metadata.author`, `metadata.source`.
+4. `write_file_and_record()` hashes each file into the manifest `.specify/integrations/claude.manifest.json`.
+5. `upsert_context_section()` adds a managed block between `<!-- SPECKIT START -->` and `<!-- SPECKIT END -->` in `CLAUDE.md`.
+
+After the parent `setup()`, `ClaudeIntegration.setup()` (`claude/__init__.py:199`) reopens each `SKILL.md`, runs `post_process_skill_content()`, adds an `argument-hint` from `ARGUMENT_HINTS` (nine stems: specify, plan, tasks, implement, analyze, clarify, constitution, checklist, taskstoissues), and rewrites the file and its manifest hash only when the text changed.
+
+## Key data structures
+
+- `config`: name `Claude Code`, folder `.claude/`, commands_subdir `skills`, requires_cli `True`, install URL https://docs.anthropic.com/en/docs/claude-code/setup.
+- `registrar_config`: dir `.claude/skills`, format `markdown`, args `$ARGUMENTS`, extension `/SKILL.md`. `CommandRegistrar` uses it to place extension and preset commands.
+- `context_file = "CLAUDE.md"`. `multi_install_safe = True`.
+
+## Algorithms and business logic
+
+- `post_process_skill_content()` (line 192) inserts `user-invocable: true` and `disable-model-invocation: false` before the closing `---`, unless the key exists.
+- `_inject_hook_command_note()` (line 163) adds a line before each `- For each executable hook, output the following` instruction. It tells the model to turn dots into hyphens in hook command names, for example `speckit.git.commit` into `/speckit-git-commit`. A second run does nothing, because the text `replace dots` is checked first.
+- `inject_argument_hint()` (line 59) places `argument-hint: "..."` after the first `description:` line inside the frontmatter, keeps CRLF or LF, and skips if the key exists.
+- Presets and extensions call `post_process_skill_content()` too, so skills they create get the same flags.
+- CLI dispatch for workflows: `build_exec_args()` returns `["claude", "-p", <prompt>]`, plus `--model` and `--output-format json` when asked (`base.py`). The flags are a base-class default. Whether the real CLI accepts them is unclear from code.
+
+## Relationships
+
+- Imports `SkillsIntegration` from `src/specify_cli/integrations/base.py`, `IntegrationManifest` from `manifest.py`. Imports `CommandRegistrar` from `src/specify_cli/agents.py`, inside the unused `_build_skill_fm`. Third-party: `yaml`.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("claude")`.
+- Writes under `.claude/`, to `CLAUDE.md` and to `.specify/integrations/claude.manifest.json`.
+
+## Extension points and gotchas
+
+- `_render_skill()` and `_build_skill_fm()` (lines 106 and 119) are not called anywhere in the repo.
+- It declares no `--skills` option. Skills are the only layout.
+- Declared multi-install safe: it has a static agent root, command directory and context file, and `tests/integrations/test_registry.py` enforces that they do not overlap with other safe integrations.
+
+## Tests
+
+`tests/integrations/test_integration_claude.py` has four classes and 30 tests. `TestClaudeIntegration` checks registration, skill files, context upsert and removal (including BOM stripping), `--ai` and `--integration` init, interactive selection, hook rendering and preset skills. `TestClaudeArgumentHints` pins all nine hints and their place in the frontmatter. `TestClaudeDisableModelInvocation` and `TestClaudeHookCommandNote` pin the flags and the hyphen note, including idempotence and indentation.
 <!-- wiki:narrative:end -->

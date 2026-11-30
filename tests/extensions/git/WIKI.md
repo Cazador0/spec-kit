@@ -97,5 +97,40 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder tests the bundled `git` extension end to end: its manifest, its install through `ExtensionManager`, and the Bash and PowerShell scripts in `extensions/git/scripts/`. It exists because those scripts hold real logic (branch numbering, config parsing, auto-commit) that no other suite runs directly.
+
+## Fixtures, fakes and helpers
+
+`test_git_extension.py` (839 lines, 48 test functions, 11 classes):
+
+- `_init_git(path)`: `git init` plus a seed commit with a fixed identity.
+- `_setup_project(tmp_path, git=True)` (line 49): copies the core `common.sh` and `common.ps1`, copies the extension's scripts and `extension.yml` into `.specify/extensions/git/`, makes the shell scripts executable, and optionally initializes git.
+- `_write_config(project, text)`: writes `.specify/extensions/git/git-config.yml`.
+- `_run_bash` and `_run_pwsh`: run a script with `subprocess`, with git author and committer variables set so CI without a global git identity works.
+- Marks: `@requires_bash` for Bash classes and `skipif(not HAS_PWSH)` for PowerShell classes.
+
+## What the tests pin
+
+- `TestGitExtensionManifest` (4): the manifest validates, declares the five commands and the hook set, and every command file exists.
+- `TestGitExtensionInstall` (3): install from directory, scripts are copied, `_locate_bundled_extension("git")` finds it.
+- `TestInitializeRepoBash` and `...PowerShell`: creates a repo, skips an existing repo, honors a custom commit message from config.
+- `TestCreateFeatureBash` and `...PowerShell`: sequential and timestamp branches, next number from `specs/`, no-git degradation, `--dry-run`.
+- `TestAutoCommitBash` (10), `...PowerShell` (4) and `...PowerShellCRLF` (5): disabled by default, per-event enable, custom message, `default: true` applies only when the event key is absent, no changes means no commit, no config means exit 0, missing event argument is an error, success text starts with `[OK]` and has no Unicode check mark, CRLF line endings do not corrupt messages.
+- `TestGitCommonBash` and `...PowerShell`: `has_git`, and `check_feature_branch` for sequential, timestamp, `main`, malformed timestamp, one path prefix and a nested prefix.
+
+## Relationships
+
+- Imports `specify_cli` (`ExtensionManager`, `_locate_bundled_extension`) and `tests/conftest.py`.
+- Reads `extensions/git/`, `scripts/bash/common.sh`, `scripts/powershell/common.ps1`. Spawns `git`, `bash`, `pwsh`.
+
+## Extension points and gotchas
+
+- Scripts are tested from a copy, not from the repo path, so path logic that assumes the repo layout is not covered.
+- PowerShell classes never run on a machine without `pwsh`, so Bash and PowerShell can drift unseen.
+
+## Tests
+
+This folder is the tests. Run `uv run pytest tests/extensions/git -q`.
 <!-- wiki:narrative:end -->

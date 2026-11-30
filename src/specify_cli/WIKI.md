@@ -429,5 +429,64 @@ Direct files: 8 · Recursive files: 57 · Recursive code files: 57
 - Tests that import this folder: [`tests/extensions/git/test_git_extension.py`](../../tests/extensions/git/test_git_extension.py), [`tests/integrations/test_cli.py`](../../tests/integrations/test_cli.py), [`tests/integrations/test_integration_agy.py`](../../tests/integrations/test_integration_agy.py), [`tests/integrations/test_integration_base_markdown.py`](../../tests/integrations/test_integration_base_markdown.py), [`tests/integrations/test_integration_base_skills.py`](../../tests/integrations/test_integration_base_skills.py), [`tests/integrations/test_integration_base_toml.py`](../../tests/integrations/test_integration_base_toml.py), [`tests/integrations/test_integration_base_yaml.py`](../../tests/integrations/test_integration_base_yaml.py), [`tests/integrations/test_integration_catalog.py`](../../tests/integrations/test_integration_catalog.py), [`tests/integrations/test_integration_claude.py`](../../tests/integrations/test_integration_claude.py), [`tests/integrations/test_integration_codex.py`](../../tests/integrations/test_integration_codex.py), [`tests/integrations/test_integration_copilot.py`](../../tests/integrations/test_integration_copilot.py), [`tests/integrations/test_integration_cursor_agent.py`](../../tests/integrations/test_integration_cursor_agent.py), [`tests/integrations/test_integration_devin.py`](../../tests/integrations/test_integration_devin.py), [`tests/integrations/test_integration_forge.py`](../../tests/integrations/test_integration_forge.py), [`tests/integrations/test_integration_generic.py`](../../tests/integrations/test_integration_generic.py), [`tests/integrations/test_integration_kimi.py`](../../tests/integrations/test_integration_kimi.py), [`tests/integrations/test_integration_kiro_cli.py`](../../tests/integrations/test_integration_kiro_cli.py), [`tests/integrations/test_integration_state.py`](../../tests/integrations/test_integration_state.py), [`tests/integrations/test_integration_subcommand.py`](../../tests/integrations/test_integration_subcommand.py), [`tests/integrations/test_registry.py`](../../tests/integrations/test_registry.py), [`tests/test_agent_config_consistency.py`](../../tests/test_agent_config_consistency.py), [`tests/test_branch_numbering.py`](../../tests/test_branch_numbering.py), [`tests/test_check_tool.py`](../../tests/test_check_tool.py), [`tests/test_cli_version.py`](../../tests/test_cli_version.py), [`tests/test_extension_skills.py`](../../tests/test_extension_skills.py), [`tests/test_extensions.py`](../../tests/test_extensions.py), [`tests/test_merge.py`](../../tests/test_merge.py), [`tests/test_presets.py`](../../tests/test_presets.py), [`tests/test_registrar_path_traversal.py`](../../tests/test_registrar_path_traversal.py), [`tests/test_upgrade.py`](../../tests/test_upgrade.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The package is the whole `specify` CLI: command parsing, project scaffolding, and four managers for integrations, extensions, presets and workflows. The console script `specify` (`pyproject.toml`) calls `main()` (`__init__.py:5865`), which runs the Typer `app`. Tests import it directly through `typer.testing.CliRunner`.
+
+## How it works
+
+`specify init` (`__init__.py:963`) runs these steps in order, tracked by a `StepTracker` progress table:
+
+1. Reject `--integration` with `--ai`, resolve the agent (`get_integration`), validate `--branch-numbering` (line 1112), ask for agent and script type with `select_with_arrows` when not given.
+2. `resolved_integration.setup(...)` writes the agent's command files and `manifest.save()` records hashes (line 1294). `integration.json` is written next.
+3. `_install_shared_infra_or_exit` copies `scripts/<bash|powershell>` and `templates/` into `.specify/` (line 1321).
+4. `ensure_constitution_from_template` copies `constitution-template.md` to `.specify/memory/constitution.md` unless it exists (line 869).
+5. Unless `--no-git`: `git init` if needed, then install the bundled `git` extension (line 1356).
+6. Install the bundled `speckit` workflow into `.specify/workflows/speckit/` (line 1386).
+7. `ensure_executable_scripts` sets execute bits on `.sh` files, then `init-options.json` is saved (line 1437).
+8. `--preset <id>`: try a local directory, then bundled, then catalog (line 1451).
+
+Other commands:
+
+- `integration list|install|use|uninstall|switch|upgrade|search|info|catalog` (`__init__.py:2130-3290`). `switch` removes the old integration through its manifest, then installs the target. `upgrade` blocks when a managed file changed, unless `--force`.
+- `extension add` tries `--dev` (local directory), `--from <https url>`, a bundled extension, then the catalog (line 4218). It also has `remove`, `update`, `enable`, `disable`, `set-priority`, `search`, `info`, `list`.
+- `preset add|remove|list|search|info|resolve|set-priority|enable|disable` (line 3293 on).
+- `workflow run|resume|status|list|add|remove|search|info|catalog` (line 5245 on).
+- `self check` asks `api.github.com/repos/github/spec-kit/releases/latest` (5 second timeout). `self upgrade` is a stub that prints three lines (line 1842).
+
+## Key data structures
+
+- `.specify/integration.json`: `integration` and `default_integration`, `installed_integrations` (list), `integration_settings` per key (`script`, `raw_options`, `parsed_options`, `invoke_separator`), `integration_state_schema` (1). `normalize_integration_state` upgrades the older single-integration form.
+- `.specify/init-options.json`: `ai`, `integration`, `branch_numbering`, `context_file`, `here`, `script`, `speckit_version`, `ai_skills`.
+- `ExtensionRegistry` (`.specify/extensions/.registry`) and `PresetRegistry` (`.specify/presets/.registry`): JSON with `schema_version "1.0"` and one record per id: `version`, `source`, `manifest_hash`, `enabled`, `priority`, `registered_commands` (agent to command names), `registered_skills`.
+- `ExtensionManifest` and `PresetManifest` wrap `extension.yml` and `preset.yml`. `CatalogEntry` and `PresetCatalogEntry` hold `url`, `name`, `priority`, `install_allowed`, `description`.
+- `CommandRegistrar.AGENT_CONFIGS` is built from `INTEGRATION_REGISTRY` and excludes `generic`.
+
+## Algorithms and business logic
+
+- Priority: an integer of 1 or more, default 10, lower wins. `normalize_priority` repairs bad registry values.
+- Catalog stack, same for all four catalogs: env var, project YAML, user YAML, built-in default plus community. Env vars: `SPECKIT_CATALOG_URL`, `SPECKIT_PRESET_CATALOG_URL`, `SPECKIT_INTEGRATION_CATALOG_URL`, `SPECKIT_WORKFLOW_CATALOG_URL`. Files: `.specify/{extension,preset,integration,workflow}-catalogs.yml`. Cache TTL is 3600 seconds. Community catalogs are discovery only (`install_allowed: false`).
+- Extension install checks the `requires.speckit_version` specifier, rejects commands that shadow core names or other extensions, honors `.extensionignore`, rejects zip paths that escape the temp dir, and registers commands, skills and hooks (`extensions.py:1129`).
+- Preset install pre-registers the pack, writes commands, rolls everything back on error, then reconciles the whole priority stack (`presets.py:1482`).
+- `CommandRegistrar.register_commands` refuses output paths that leave the agent directory (`agents.py:405`).
+- `_github_http.py` sends `GITHUB_TOKEN` or `GH_TOKEN` only to `github.com`, `api.github.com`, `raw.githubusercontent.com` and `codeload.github.com`, and drops it on redirects to other hosts.
+
+## Relationships
+
+- Depends on: typer, rich, click, readchar, pyyaml, packaging, pathspec, json5 (`json5` is imported at `__init__.py:36`).
+- Subpackages: `integrations/` (agent adapters), `workflows/` (engine). `shared_infra.py` imports `IntegrationBase` and `IntegrationManifest`.
+- Reads and writes `.specify/` in the user project. Reads bundled assets from `core_pack/` (wheel) or the repo root (checkout).
+- Network: GitHub API for `self check`, raw GitHub for catalogs, any HTTPS URL for `extension add --from`.
+
+## Extension points and gotchas
+
+- `__init__.py` holds about 5900 lines: CLI, helpers and every command. New command groups go in a new `typer.Typer` added with `app.add_typer`.
+- Dead or test-only code: `_TOML_AGENTS` (line 99) is never read; `handle_vscode_settings` (line 502) is called only by `tests/test_merge.py`, because Copilot has its own merge in `integrations/copilot/`; `WorkflowAbortError` in `workflows/engine.py` is never raised.
+- `--offline`, `--skip-tls`, `--debug`, `--github-token` on `init` are hidden no-ops.
+- `extensions.CommandRegistrar` is a thin wrapper over `agents.CommandRegistrar`. Both names are in use.
+- `SKILL_DESCRIPTIONS`, `DEFAULT_SKILLS_DIR` and `_get_skills_dir` exist for presets and extensions to import.
+
+## Tests
+
+`tests/test_extensions.py`, `tests/test_presets.py`, `tests/test_workflows.py`, `tests/test_upgrade.py` (self check and stub), `tests/test_check_tool.py`, `tests/test_cli_version.py`, `tests/test_merge.py`, `tests/test_registrar_path_traversal.py` and `tests/integrations/` cover this folder. `StepTracker` appears only in `test_check_tool.py`, and `select_with_arrows` is only patched in the Claude interactive-init test. The `init` progress output is not asserted line by line.
 <!-- wiki:narrative:end -->

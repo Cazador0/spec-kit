@@ -32,5 +32,43 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`TabnineIntegration` installs the Spec Kit commands for Tabnine CLI. Registry key: `tabnine`. Base class: `TomlIntegration`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration tabnine` and `specify integration install tabnine` call it. Tabnine CLI reads TOML commands from `.tabnine/agent/commands/`.
+
+## How it works
+
+The class sets only metadata. `setup()` is inherited from `TomlIntegration` (`base.py:1062`).
+
+1. `list_command_templates()` returns the 9 `.md` files of `templates/commands/` (or `core_pack/commands/` in a wheel).
+2. `process_template()` fills `{SCRIPT}` from the `scripts:` frontmatter, strips that block, swaps `$ARGUMENTS` for `{{args}}`, sets `__AGENT__` to `tabnine` and `__CONTEXT_FILE__` to `TABNINE.md`, then expands `__SPECKIT_COMMAND_X__` with separator `.`.
+3. The body goes into a TOML file at `.tabnine/agent/commands/speckit.<name>.toml`: `description` from the frontmatter plus a multiline `prompt` string.
+4. `write_file_and_record()` hashes each file into the manifest `.specify/integrations/tabnine.manifest.json`.
+5. `upsert_context_section()` adds a managed block between `<!-- SPECKIT START -->` and `<!-- SPECKIT END -->` in `TABNINE.md`.
+
+## Key data structures
+
+- `config`: name `Tabnine CLI`, folder `.tabnine/agent/`, commands_subdir `commands`, requires_cli `True`, install URL https://docs.tabnine.com/main/getting-started/tabnine-cli.
+- `registrar_config`: dir `.tabnine/agent/commands`, format `toml`, args `{{args}}`, extension `.toml`. `CommandRegistrar` uses it to place extension and preset commands.
+- `context_file = "TABNINE.md"`. `multi_install_safe = True`.
+
+## Algorithms and business logic
+
+- TOML output is rendered by `TomlIntegration` (see the `gemini` page for the escaping rules).
+- CLI dispatch for workflows: `build_exec_args()` returns `["tabnine", "-p", <prompt>]`, plus `-m <model>` and `--output-format json` (`base.py:928`).
+
+## Relationships
+
+- Imports `TomlIntegration` from `src/specify_cli/integrations/base.py`.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("tabnine")`.
+- Writes under `.tabnine/agent/`, to `TABNINE.md` and to `.specify/integrations/tabnine.manifest.json`.
+
+## Extension points and gotchas
+
+- The folder is two levels deep (`.tabnine/agent/`), unlike most agents.
+- Declared multi-install safe: it has a static agent root, command directory and context file, and `tests/integrations/test_registry.py` enforces that they do not overlap with other safe integrations.
+
+## Tests
+
+`tests/integrations/test_integration_tabnine.py` defines `TestTabnineIntegration(TomlIntegrationTests)`. It sets `KEY`, `FOLDER`, `COMMANDS_SUBDIR`, `REGISTRAR_DIR` and `CONTEXT_FILE`. The mixin in `test_integration_base_toml.py` supplies 30 tests: registration, config values, file creation and placement, template processing, manifest tracking, install and uninstall round trip, modified-file survival, context section upsert and removal, `--ai` auto-promotion, and the full file inventory for `sh` and `ps`.
 <!-- wiki:narrative:end -->

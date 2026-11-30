@@ -33,5 +33,47 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`AgyIntegration` installs the Spec Kit commands for Antigravity. Registry key: `agy`. Base class: `SkillsIntegration`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration agy` and `specify integration install agy` call it. Antigravity (agy) is an IDE agent that reads skills from `.agents/skills/`.
+
+## How it works
+
+`setup()` extends `SkillsIntegration.setup()` (`base.py:1381`). The base steps are:
+
+1. `list_command_templates()` returns the 9 `.md` files of `templates/commands/` (or `core_pack/commands/` in a wheel).
+2. `process_template()` fills `{SCRIPT}` from the `scripts:` frontmatter, strips that block, keeps `$ARGUMENTS` as the argument placeholder, sets `__AGENT__` to `agy` and `__CONTEXT_FILE__` to `AGENTS.md`, then expands `__SPECKIT_COMMAND_X__` with separator `-`.
+3. Each result becomes `.agents/skills/speckit-<name>/SKILL.md` with double-quoted frontmatter values: `name`, `description`, `compatibility`, `metadata.author`, `metadata.source`.
+4. `write_file_and_record()` hashes each file into the manifest `.specify/integrations/agy.manifest.json`.
+5. `upsert_context_section()` adds a managed block between `<!-- SPECKIT START -->` and `<!-- SPECKIT END -->` in `AGENTS.md`.
+
+`AgyIntegration.setup()` (`agy/__init__.py`) prints a yellow warning to stderr through `click.secho` that the `.agents/` layout needs Antigravity v1.20.5 or newer, then calls the parent `setup()`.
+
+## Key data structures
+
+- `config`: name `Antigravity`, folder `.agents/`, commands_subdir `skills`, requires_cli `False`, no install URL.
+- `registrar_config`: dir `.agents/skills`, format `markdown`, args `$ARGUMENTS`, extension `/SKILL.md`. `CommandRegistrar` uses it to place extension and preset commands.
+- `context_file = "AGENTS.md"`. `multi_install_safe = False`.
+
+## Algorithms and business logic
+
+- No overrides. Output format and file naming come from the base class.
+- `requires_cli` is false, so `build_exec_args()` returns `None` and workflow `command` steps cannot dispatch to this agent.
+
+## Relationships
+
+- Imports `SkillsIntegration` from `src/specify_cli/integrations/base.py`, `IntegrationManifest` from `manifest.py`. Uses `click.secho` for the version warning.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("agy")`.
+- Writes under `.agents/`, to `AGENTS.md` and to `.specify/integrations/agy.manifest.json`.
+
+## Extension points and gotchas
+
+- It shares `.agents/skills/` and `AGENTS.md` with `codex`, and `.agents/` with `amp`. That overlap is why `agy` is not multi-install safe.
+- It does not declare a `--skills` option. The test overrides the inherited check to assert there is none, because `.agents/` is its only layout.
+- Installing it beside another integration needs `--force`, because it is not declared multi-install safe.
+
+## Tests
+
+`tests/integrations/test_integration_agy.py` defines `TestAgyIntegration(SkillsIntegrationTests)`. It sets `KEY`, `FOLDER`, `COMMANDS_SUBDIR`, `REGISTRAR_DIR` and `CONTEXT_FILE`. The mixin in `test_integration_base_skills.py` supplies 27 tests: registration, config values, file creation and placement, template processing, manifest tracking, install and uninstall round trip, modified-file survival, context section upsert and removal, `--ai` auto-promotion, and the full file inventory for `sh` and `ps`.
+`TestAgyIntegration` overrides `test_options_include_skills_flag` to expect no `--skills` flag. `TestAgyAutoPromote` runs `init --ai agy` and checks the warning (`test_agy_setup_warning`).
 <!-- wiki:narrative:end -->

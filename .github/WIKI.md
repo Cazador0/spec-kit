@@ -23,5 +23,53 @@ Direct files: 3 · Recursive files: 17 · Recursive code files: 0
 | [`dependabot.yml`](dependabot.yml) | YAML | 11 | 206 | keys: version, updates |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder holds GitHub repository settings: code owner, PR template, Dependabot, issue forms and eight workflow files for tests, lint, code scanning, docs and releases. GitHub reads it. No Python code imports it.
+
+## How it works
+
+Files at this level:
+
+- `CODEOWNERS`: one rule, `* @mnriem`. One person owns every path.
+- `PULL_REQUEST_TEMPLATE.md`: 22 lines.
+- `dependabot.yml`: weekly updates for `pip` and `github-actions`.
+
+`ISSUE_TEMPLATE/` has five forms (`agent_request`, `bug_report`, `extension_submission`, `feature_request`, `preset_submission`) and `config.yml`, which turns blank issues off and links to discussions, the README, the extension guide and the contributing guide.
+
+`workflows/` has seven workflow files and one doc:
+
+| File | Trigger | Job |
+|---|---|---|
+| `test.yml` | push to main, pull request | `ruff check src/` on Python 3.13. `pytest` on ubuntu and windows with Python 3.11, 3.12, 3.13 (6 jobs). |
+| `lint.yml` | push to main, pull request | markdownlint-cli2 on `**/*.md`, excluding `extensions/**/*.md`. |
+| `codeql.yml` | push and PR on main | CodeQL for `actions` and `python`. |
+| `docs.yml` | push to main touching `docs/**`, manual | DocFX build of `docs/`, deploy to GitHub Pages. Runs only when the repo is `github/spec-kit`. |
+| `release-trigger.yml` | manual | Version bump and tag, see below. |
+| `release.yml` | tag `v*` | Creates the GitHub release. |
+| `stale.yml` | daily 00:00 UTC, manual | Marks issues and PRs stale after 150 days, closes after 30 more. Labels `pinned` and `security` are exempt. |
+| `RELEASE-PROCESS.md` | none | Describes the release flow. |
+
+## Algorithms and business logic
+
+Release flow, in `release-trigger.yml`:
+
+1. Take the version input (`X.Y.Z`, optional `v`) or add 1 to the patch of the latest tag.
+2. Fail if the tag exists. Create branch `chore/release-vX.Y.Z`.
+3. Rewrite `version = ` in `pyproject.toml` with `sed`. Insert a changelog entry from `git log` subjects after the marker `<!-- insert new changelog below this comment -->`.
+4. Commit, push an annotated tag, then set `pyproject.toml` to `X.Y.(Z+1).dev0` and push.
+5. Open a PR to main using the `RELEASE_PAT` repository secret. The tag points at the release commit, and main gets the dev version when the PR merges.
+
+`release.yml` skips when the release exists. It writes notes with an install command and the commit subjects since the previous tag.
+
+## Extension points and gotchas
+
+- `release-trigger.yml` prints that release artifacts are being built, but `release.yml` only creates notes and uploads no files.
+- Ruff runs on `src/` only. Tests are not linted.
+- Markdown lint skips `extensions/`. That is why `extensions/template/commands/example.md` has broken code fences.
+- Several actions are pinned by commit SHA (`setup-uv`, markdownlint). Others use version tags.
+
+## Tests
+
+None. These workflows run the test suite in `tests/`.
 <!-- wiki:narrative:end -->

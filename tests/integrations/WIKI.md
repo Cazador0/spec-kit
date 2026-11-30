@@ -864,5 +864,46 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder tests the integration layer: the registry, base classes, manifests, catalog, state file, CLI commands, and all 29 agents. It is the largest suite by file count (42 Python files, 40 of them test modules).
+
+## Fixtures, fakes and helpers
+
+- `conftest.py`: `StubIntegration`, a `MarkdownIntegration` with key `stub`, folder `.stub/`, context file `STUB.md`. Used to test base behavior without a real agent.
+- Four mixins give each agent the same checks. A per-agent file sets `KEY`, `FOLDER`, `COMMANDS_SUBDIR`, `REGISTRAR_DIR`, `CONTEXT_FILE` and inherits:
+
+| Mixin file | Tests | Used by |
+|---|---:|---|
+| `test_integration_base_markdown.py` | 20 | amp, auggie, bob, codebuddy, iflow, junie, kilocode, kiro-cli, opencode, pi, qodercli, qwen, roo, shai, windsurf |
+| `test_integration_base_skills.py` | 27 | agy, codex, cursor-agent, devin, kimi, trae, vibe |
+| `test_integration_base_toml.py` | 30 | gemini, tabnine |
+| `test_integration_base_yaml.py` | 25 | goose |
+
+- Custom files for `claude`, `copilot`, `forge` and `generic` (no mixin). 17 per-agent files are 11 lines or less.
+- CLI tests use `CliRunner` and a helper `_init_project(tmp_path, integration)` that runs `init --here --integration X --script sh --no-git --ignore-agent-tools` in a temp directory.
+
+## What the tests pin
+
+- Mixin checks: registration, config, files created and placed correctly, templates processed (no `{SCRIPT}` or `{ARGS}` left), context file named, all files in the manifest, install and uninstall round trip, edited file survives uninstall, context block added and removed, `--ai X` auto-promotes to `--integration X`, `init-options.json` has `context_file`, and a full file inventory for `sh` and `ps`.
+- `test_base.py` (47): `IntegrationOption`, base primitives, invocation strings (`/speckit.plan` against `/speckit-plan`) and `resolve_command_refs` edge cases.
+- `test_manifest.py` (29): hashing, traversal and absolute path rejection, uninstall rules for modified files and symlinks, save and load.
+- `test_registry.py` (15): register and duplicate rules, registrar alignment, and the multi-install contract for every pair of safe agents.
+- `test_integration_state.py` (6): state normalization.
+- `test_integration_subcommand.py` (52): `integration list`, `install`, `uninstall`, `use`, `switch`, `upgrade`, state rollback on failure, extension commands carried over on switch.
+- `test_integration_catalog.py` (86) and `test_cli.py` (67): catalog stack, descriptors, search, info, catalog add and remove, `init` flags, shared infra install, symlink refusal, git extension auto-install.
+
+## Relationships
+
+Imports `specify_cli` (app, `INTEGRATION_REGISTRY`, `get_integration`, `IntegrationManifest`, catalog classes). Reads `templates/commands/`. Writes only to `tmp_path`.
+
+## Extension points and gotchas
+
+- `ALL_INTEGRATION_KEYS` in `test_registry.py` lists 26 keys. `devin`, `forge` and `goose` are missing, so the completeness and registrar-alignment checks skip them. Their own files still cover them. The comments in that list refer to old build stages.
+- Several tests assert Rich table output by column text, so a column rename breaks them.
+- Mixins assert behavior shared by all agents. An agent-specific rule belongs in the agent's own file.
+
+## Tests
+
+This folder is the tests. Run `uv run pytest tests/integrations -q`.
 <!-- wiki:narrative:end -->

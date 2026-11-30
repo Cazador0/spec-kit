@@ -26,5 +26,37 @@ Direct files: 7 · Recursive files: 8 · Recursive code files: 0
 | [`extension.yml`](extension.yml) | YAML | 97 | 3041 | keys: schema_version, extension, requires, provides, hooks, tags, defaults |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder is the starter kit for extension authors. An author copies it (`cp -r extensions/template my-extension`), renames ids and fills the placeholders. Nothing in `src/` loads it. It is not bundled in the wheel.
+
+## How it works
+
+- `extension.yml` is a full sample manifest: `schema_version: "1.0"`, id `my-extension`, a `requires` block (spec-kit `>=0.1.0` plus a sample MCP tool), one command `speckit.my-extension.example` with one alias, a config template entry, one `after_tasks` hook, tags and `defaults`.
+- `commands/example.md` is the sample prompt: YAML frontmatter with `description` and `tools`, then `$ARGUMENTS` and numbered steps with `CUSTOMIZE` comments.
+- `config-template.yml` (75 lines) has sections `connection`, `project`, `features`, `defaults`, `field_mappings`, `advanced`. It installs as `<id>-config.yml`.
+- `README.md` is the quick start. `EXAMPLE-README.md` shows a finished extension README. `CHANGELOG.md`, `LICENSE` (MIT) and `.gitignore` complete the set.
+
+## Algorithms and business logic
+
+Rules the installer enforces on a copy of this folder (`src/specify_cli/extensions.py`):
+
+- Id matches `^[a-z0-9-]+$` and cannot equal a core command name.
+- Command names match `speckit.<ext>.<cmd>` (`EXTENSION_COMMAND_NAME_PATTERN`, line 39). A near miss is auto-corrected with a warning, and hook references are rewritten to match.
+- The manifest needs at least one command or hook.
+- Aliases are free-form strings.
+
+## Relationships
+
+Consumed by authors and by the docs under `extensions/` (`EXTENSION-DEVELOPMENT-GUIDE.md`). Installed copies land in `.specify/extensions/<id>/`. A `.extensionignore` file in the source directory, not this folder's `.gitignore`, controls what the installer copies.
+
+## Extension points and gotchas
+
+- `extension.yml` line 74 says `condition: null # Future: conditional execution`. The code already evaluates conditions (`HookExecutor._evaluate_condition`, `extensions.py:2616`), so the comment is stale.
+- `commands/example.md` opens seven code blocks with two backticks instead of three, at lines 38, 101, 142, 153, 181, 190 and 200. The fences never close. markdownlint skips `extensions/`, so CI does not flag it.
+- The sample `tools:` frontmatter names an MCP server that does not exist.
+
+## Tests
+
+None directly. `tests/test_extensions.py` builds its own manifests and never reads this folder.
 <!-- wiki:narrative:end -->

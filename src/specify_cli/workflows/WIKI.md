@@ -126,5 +126,57 @@ Direct files: 5 · Recursive files: 16 · Recursive code files: 16
 - Tests that import this folder: [`tests/test_workflows.py`](../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The package runs multi-step automation defined in YAML. A workflow chains agent commands, free prompts, shell commands, human gates and control flow, and stores state so a run can pause and resume. `specify workflow run|resume|status|list|add|remove|search|info` call it. `specify init` installs the bundled `speckit` workflow (specify, review gate, plan, review gate, tasks, implement) from `workflows/speckit/workflow.yml`.
+
+## How it works
+
+1. `WorkflowEngine.load_workflow(source)` (`engine.py:335`) reads a `.yml` or `.yaml` path, or the installed id at `.specify/workflows/<id>/workflow.yml`.
+2. `validate_workflow()` (line 97) checks `schema_version` 1.0, the id pattern, semver `X.Y.Z`, input types, unique step ids, no `:` in ids, known step types, and each step's own `validate()`.
+3. `execute()` (line 380) creates a `RunState` with an 8 character id, writes a copy of the definition into the run directory, resolves inputs (`_resolve_inputs`, line 703) and builds a `StepContext`.
+4. `_execute_steps()` (line 514) loops over steps. For each it logs `step_started`, calls `step.execute(config, context)`, stores `{integration, model, options, input, output, status}` under the step id, then reacts to the status.
+5. `resume()` (line 454) accepts only `paused` or `failed` runs, reloads the saved definition copy, restores step results and re-runs from `current_step_index`.
+
+`__init__.py` holds `STEP_REGISTRY` and registers 10 step types: `command`, `prompt`, `shell`, `gate`, `if`, `switch`, `while`, `do-while`, `fan-out`, `fan-in`. A step without `type` is a `command`.
+
+## Key data structures
+
+- `StepStatus`: pending, running, completed, failed, skipped, paused. `RunStatus`: created, running, paused, completed, failed, aborted (`base.py`).
+- `StepContext` (dataclass): `inputs`, `steps`, `item`, `fan_in`, `default_integration`, `default_model`, `default_options`, `project_root`, `run_id`.
+- `StepResult`: `status`, `output`, `next_steps`, `error`.
+- `StepBase`: `type_key`, `execute()`, `validate()`, `can_resume()` (the engine never calls it).
+- `WorkflowDefinition`: `id`, `name`, `version`, `default_integration`, `default_model`, `default_options`, `requires`, `inputs`, `steps`.
+- `RunState` (line 231) writes `.specify/workflows/runs/<run_id>/state.json`, `inputs.json`, `log.jsonl` and `workflow.yml`. The run id must match `^[a-zA-Z0-9][a-zA-Z0-9_-]*$`.
+- `WorkflowRegistry`: `.specify/workflows/workflow-registry.json`.
+
+## Algorithms and business logic
+
+- Status mapping: `PAUSED` pauses the run. `FAILED` with `output.aborted` (gate rejection) gives `ABORTED`, any other `FAILED` gives `FAILED`. A `KeyboardInterrupt` pauses the run.
+- Control flow: a step returns `next_steps` and the engine runs them with `step_offset=-1`, so nested steps do not move `current_step_index`.
+- Loops (`engine.py:632`): the first pass runs the body. Then up to `max_iterations - 1` more passes run while the condition holds. The default cap is 10 and it counts the first pass. Ids become `<loop id>:<child id>:<n>` from pass 2.
+- Fan-out (line 661): items run one by one with `context.item` set. Ids are `<fan id>:<template id>:<index>`. Results collect under `output.results`.
+- Expressions (`expressions.py`): `{{ ... }}` over `inputs`, `steps`, `item`, `fan_in`. A string that is one expression keeps its type. Supported: dot paths with `[n]`, `== != < > <= >=`, `and or not in`, and filters `default`, `join`, `map`, `contains`. There is no `eval`.
+- Inputs: types `string`, `number`, `boolean`. `enum` and `required` are enforced, and whole numbers become int.
+- Catalogs: `catalog.py` mirrors the other catalogs: env `SPECKIT_WORKFLOW_CATALOG_URL`, `.specify/workflow-catalogs.yml`, `~/.specify/workflow-catalogs.yml`, built-in. The cache lasts 1 hour per URL under `.specify/workflows/.cache/`.
+
+## Relationships
+
+- The `command` and `prompt` steps import `integrations.get_integration`. The only third-party import is `yaml`.
+- Used by `src/specify_cli/__init__.py` (`workflow_*` commands, line 5245 on) and by `init`.
+- Files: `.specify/workflows/<id>/workflow.yml`, `.specify/workflows/runs/`, registry and cache. Network: workflow catalogs and URLs given to `workflow add`.
+
+## Extension points and gotchas
+
+- A new step type is a `StepBase` subclass in `steps/<name>/` plus one `_register_step()` line in `__init__.py`.
+- `requires:` in a workflow is parsed but not enforced (`engine.py:50`).
+- Resume is coarse. A pause inside a nested step re-runs the parent step and its whole body (comment at line 614).
+- A plain string condition such as `steps.a.output.exit_code == 0` without `{{ }}` is a non-empty string and counts as true. Only the literal strings `true` and `false` are special (`evaluate_condition`). Write `{{ ... }}`.
+- The parser splits on `|` before operators, so a `|` inside a quoted comparison value is read as a filter. Likely, not tested.
+- `WorkflowAbortError` (line 777) is never raised. Aborts travel as `output.aborted`.
+- `max_concurrency` on `fan-out` is accepted and ignored.
+
+## Tests
+
+`tests/test_workflows.py` (126 test functions, 22 classes): registry, base classes, expressions, `build_exec_args` for CLI integrations, every step type, definition and validation rules, engine execution, run state, run listing, workflow registry, catalog and end-to-end runs.
 <!-- wiki:narrative:end -->

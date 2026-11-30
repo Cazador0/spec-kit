@@ -176,5 +176,63 @@ Direct files: 4 · Recursive files: 33 · Recursive code files: 33
 - Tests that import this folder: [`tests/integrations/conftest.py`](../../../tests/integrations/conftest.py), [`tests/integrations/test_base.py`](../../../tests/integrations/test_base.py), [`tests/integrations/test_cli.py`](../../../tests/integrations/test_cli.py), [`tests/integrations/test_integration_agy.py`](../../../tests/integrations/test_integration_agy.py), [`tests/integrations/test_integration_base_markdown.py`](../../../tests/integrations/test_integration_base_markdown.py), [`tests/integrations/test_integration_base_skills.py`](../../../tests/integrations/test_integration_base_skills.py), [`tests/integrations/test_integration_base_toml.py`](../../../tests/integrations/test_integration_base_toml.py), [`tests/integrations/test_integration_base_yaml.py`](../../../tests/integrations/test_integration_base_yaml.py), [`tests/integrations/test_integration_catalog.py`](../../../tests/integrations/test_integration_catalog.py), [`tests/integrations/test_integration_claude.py`](../../../tests/integrations/test_integration_claude.py), [`tests/integrations/test_integration_copilot.py`](../../../tests/integrations/test_integration_copilot.py), [`tests/integrations/test_integration_cursor_agent.py`](../../../tests/integrations/test_integration_cursor_agent.py), [`tests/integrations/test_integration_forge.py`](../../../tests/integrations/test_integration_forge.py), [`tests/integrations/test_integration_generic.py`](../../../tests/integrations/test_integration_generic.py), [`tests/integrations/test_integration_kimi.py`](../../../tests/integrations/test_integration_kimi.py), [`tests/integrations/test_integration_opencode.py`](../../../tests/integrations/test_integration_opencode.py), [`tests/integrations/test_integration_subcommand.py`](../../../tests/integrations/test_integration_subcommand.py), [`tests/integrations/test_integration_vibe.py`](../../../tests/integrations/test_integration_vibe.py), [`tests/integrations/test_manifest.py`](../../../tests/integrations/test_manifest.py), [`tests/integrations/test_registry.py`](../../../tests/integrations/test_registry.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The package is the adapter layer between Spec Kit and AI coding agents. It holds 29 agent subpackages, three shared modules (`base.py`, `manifest.py`, `catalog.py`) and a registry. `specify init`, `specify integration ...`, the command registrar and the workflow engine all call it.
+
+## How it works
+
+1. Import of `integrations/__init__.py` runs `_register_builtins()` (line 40). It imports the 29 classes and calls `_register()` on one instance each. `INTEGRATION_REGISTRY` maps the key to that instance. A repeat key raises `KeyError`, an empty key raises `ValueError`.
+2. `get_integration(key)` returns the instance or `None`.
+3. The CLI calls `integration.setup(project_root, manifest, parsed_options=..., script_type=..., raw_options=...)`. It returns the list of created files. `manifest.save()` then writes `.specify/integrations/<key>.manifest.json`.
+4. `teardown()` removes the managed context block and calls `manifest.uninstall()`.
+
+Class tree in `base.py`:
+
+| Class | Line | Output |
+|---|---|---|
+| `IntegrationBase` (ABC) | 56 | metadata, helpers, no format |
+| `MarkdownIntegration` | 830 | `speckit.<name>.md` |
+| `TomlIntegration` | 916 | `speckit.<name>.toml` with `description` and `prompt` |
+| `YamlIntegration` | 1124 | `speckit.<name>.yaml` Goose recipe |
+| `SkillsIntegration` | 1309 | `speckit-<name>/SKILL.md` |
+
+Subpackages by base class: 17 Markdown (amp, auggie, bob, codebuddy, forge, generic, iflow, junie, kilocode, kiro-cli, opencode, pi, qodercli, qwen, roo, shai, windsurf), 2 TOML (gemini, tabnine), 1 YAML (goose), 8 Skills (agy, claude, codex, cursor-agent, devin, kimi, trae, vibe), and Copilot on `IntegrationBase` directly. That is 29.
+
+## Key data structures
+
+- `IntegrationOption` (frozen dataclass, `base.py:33`): `name`, `is_flag`, `required`, `default`, `help`.
+- Class attributes on every integration: `key`, `config` (name, folder, commands_subdir, install_url, requires_cli), `registrar_config` (dir, format, args, extension), `context_file`, `invoke_separator` (`.`, or `-` for skills), `multi_install_safe`.
+- `IntegrationManifest` (`manifest.py:104`): `key`, `project_root`, `version`, `_files` (relative path to SHA-256), `_installed_at`. File content: `{"integration","version","installed_at","files"}`.
+- `IntegrationCatalogEntry`, `IntegrationCatalog`, `IntegrationDescriptor` in `catalog.py` (941 lines).
+
+## Algorithms and business logic
+
+- `process_template()` (`base.py:643`) runs 8 steps: take `scripts.<sh|ps>`, fill `{SCRIPT}`, drop the `scripts:` block, set the args placeholder, `__AGENT__` and `__CONTEXT_FILE__`, rewrite `scripts/` paths to `.specify/scripts/`, expand `__SPECKIT_COMMAND_X__` placeholders. Comments in `SkillsIntegration.setup` say the output matches the release packaging script byte for byte.
+- `resolve_command_refs()` (line 625): `__SPECKIT_COMMAND_GIT_COMMIT__` becomes `/speckit.git.commit` with `.` and `/speckit-git-commit` with `-`.
+- Context block (`upsert_context_section`, line 483): replaces text between `<!-- SPECKIT START -->` and `<!-- SPECKIT END -->`, repairs a lone marker, appends when no markers exist, and writes LF only. `remove_context_section` removes only a complete, ordered pair and deletes the file when nothing is left.
+- Manifest uninstall (`manifest.py:187`): deletes a file only when its SHA-256 equals the recorded one. Modified files and symlinks are skipped unless `force`. Empty parent directories are pruned up to the project root. Writes use a temp file and `os.replace`, and refuse symlinked directories.
+- Catalog stack and cache: see the `integrations/` data folder at the repo root. Catalog and descriptor validation lives here (`catalog.py:200`, `731`).
+- Multi-install: `multi_install_safe = True` promises a unique agent root, command directory and context file. 17 of 29 integrations make that promise.
+
+## Relationships
+
+- Imports `specify_cli.agents.CommandRegistrar` lazily (in `process_template` and in `claude`). `agents.py` reads `INTEGRATION_REGISTRY` to build `AGENT_CONFIGS`, and `shared_infra.py` imports `IntegrationBase` and `IntegrationManifest`.
+- Used by `src/specify_cli/__init__.py`, `extensions.py`, `presets.py`, `workflows/steps/command` and `prompt`.
+- Reads `templates/commands/*.md` (`core_pack/commands` in a wheel). Writes agent directories, context files and `.specify/integrations/`.
+- Third-party: `yaml`, `packaging`, `click` (agy, vibe).
+- Env var: `SPECKIT_INTEGRATION_CATALOG_URL`, plus the Copilot variables on the `copilot` page.
+
+## Extension points and gotchas
+
+- A new agent is one subpackage, one `_register()` line and one `catalog.json` entry.
+- `shared_commands_dir()` finds templates from the file path of `base.py`, so it breaks if the package is vendored elsewhere.
+- `CopilotIntegration` keeps `_skills_mode` on the shared instance.
+- `GenericIntegration` raises in `commands_dest()` on purpose.
+- `ClaudeIntegration._render_skill` and `_build_skill_fm` are unused. `IntegrationDescriptor` is used only by tests.
+- Default `build_exec_args()` assumes `<key> -p <prompt>`. The code does not verify real CLI flags.
+
+## Tests
+
+`tests/integrations/` (see its page). `test_base.py` pins `IntegrationBase` primitives, invocation strings and placeholder expansion. `test_manifest.py` pins hashing, traversal rejection, uninstall rules and load validation. `test_registry.py` pins registration and the multi-install contract. Per-agent files inherit four mixins.
 <!-- wiki:narrative:end -->

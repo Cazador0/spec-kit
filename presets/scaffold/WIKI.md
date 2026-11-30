@@ -22,5 +22,41 @@ Direct files: 2 · Recursive files: 6 · Recursive code files: 0
 | [`preset.yml`](preset.yml) | YAML | 120 | 4480 | keys: schema_version, preset, requires, provides, tags |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder is the copy-and-edit starting point for preset authors. It is not bundled in the wheel and the CLI never installs it by name. Authors run `cp -r presets/scaffold my-preset`, edit `preset.yml`, then `specify preset add --dev ./my-preset`.
+
+## How it works
+
+`preset.yml` (120 lines, mostly comments) has id `my-preset` and four entries under `provides.templates`:
+
+- `spec-template`, type `template`, file `templates/spec-template.md`. Overrides the core template.
+- `myext-template`, type `template`. Overrides a template of a fictional extension `myext`.
+- `speckit.specify`, type `command`. Its frontmatter sets `scripts:` for `create-new-feature.sh` and `.ps1`, and the body calls `{SCRIPT} --json --short-name ... "<description>"`, then fills `spec.md`.
+- `speckit.myext.myextcmd`, type `command`. Overrides an extension command.
+
+The README lists manifest fields and the three template types.
+
+## Algorithms and business logic
+
+Rules from `PresetManifest._validate` (`src/specify_cli/presets.py:159`):
+
+- `type` is `template`, `command` or `script`. `file` must be relative with no `..`.
+- `strategy` is `replace`, `prepend`, `append` or `wrap`. Scripts accept only `replace` and `wrap`. Values are lowercased.
+- Command names allow dots. Template names allow only lowercase letters, digits and hyphens.
+- A command named `speckit.<ext>.<cmd>` registers only if `.specify/extensions/<ext>/` exists.
+
+## Relationships
+
+Read by authors and by `presets/README.md`, `ARCHITECTURE.md` and `PUBLISHING.md`. Installed copies go to `.specify/presets/<id>/`.
+
+## Extension points and gotchas
+
+- The README calls `script` templates "reserved for future use", but the manifest validator and `PresetResolver` already handle `type: script`.
+- The sample `myext` extension does not exist, so those two entries do nothing until it is installed.
+- `replaces:` in the manifest is documentation only.
+
+## Tests
+
+None read this folder. `tests/test_presets.py` builds temporary packs and uses `presets/self-test` and `presets/lean`.
 <!-- wiki:narrative:end -->

@@ -36,5 +36,39 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`GenericIntegration` installs the Spec Kit commands for Generic (bring your own agent). Registry key: `generic`. Base class: `MarkdownIntegration`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration generic` and `specify integration install generic` call it. Generic installs Markdown commands into a directory the user names. It covers agents Spec Kit has no adapter for.
+
+## How it works
+
+`setup()` (`generic/__init__.py:88`) first calls `_resolve_commands_dir()`, which reads `parsed_options["commands_dir"]` or parses `raw_options` with `shlex` for `--commands-dir X` or `--commands-dir=X`, and raises `ValueError` when absent. It then checks that the directory stays inside the project, creates it, and writes `speckit.<name>.md` files with `$ARGUMENTS`. The context file is `AGENTS.md`.
+
+## Key data structures
+
+- `config`: name `Generic (bring your own agent)`, folder `None`, commands_subdir `commands`, requires_cli `False`, no install URL.
+- `registrar_config`: dir empty (set from `--commands-dir`), format `markdown`, args `$ARGUMENTS`, extension `.md`. `CommandRegistrar` uses it to place extension and preset commands. `generic` is left out of `AGENT_CONFIGS`.
+- `context_file = "AGENTS.md"`. `multi_install_safe = False`.
+
+## Algorithms and business logic
+
+- `commands_dest()` raises on purpose, because the directory exists only in `setup()` arguments. `config["folder"]` is `None`.
+- `init --ai generic` needs `--ai-commands-dir`. The newer form is `--integration generic --integration-options="--commands-dir .myagent/commands/"`.
+- `requires_cli` is false, so no workflow dispatch.
+
+## Relationships
+
+- Imports `MarkdownIntegration` from `src/specify_cli/integrations/base.py`, `IntegrationManifest` from `manifest.py`.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("generic")`.
+- Writes under `<commands-dir>`, to `AGENTS.md` and to `.specify/integrations/generic.manifest.json`.
+
+## Extension points and gotchas
+
+- Teardown works from the manifest. The directory is not stored in the class.
+- `registrar_config["dir"]` is empty and `_build_agent_configs()` skips `generic`, so extensions and presets never write to a generic directory.
+- Installing it beside another integration needs `--force`, because it is not declared multi-install safe.
+
+## Tests
+
+`tests/integrations/test_integration_generic.py` has 21 tests: required `--commands-dir`, empty value rejected, output directory, templates processed, manifest, uninstall round trip, two different directories, CLI failure without the option, init options, and the full file inventory for `sh` and `ps`.
 <!-- wiki:narrative:end -->

@@ -46,5 +46,44 @@ _None._
 - Tests that import this folder: [`tests/integrations/test_integration_copilot.py`](../../../../tests/integrations/test_integration_copilot.py), [`tests/test_workflows.py`](../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`CopilotIntegration` installs the Spec Kit commands for GitHub Copilot. Registry key: `copilot`. Base class: `IntegrationBase`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration copilot` and `specify integration install copilot` call it. Copilot has two layouts. The default writes `.agent.md` agents and `.prompt.md` companions. With `--skills` it writes skills under `.github/skills/`.
+
+## How it works
+
+`setup()` (`copilot/__init__.py:310`) sets `self._skills_mode` from `parsed_options["skills"]` and delegates:
+
+- `_setup_default()` (line 329): writes `.github/agents/speckit.<name>.agent.md`, then `.github/prompts/speckit.<name>.prompt.md` containing only `agent: speckit.<name>` frontmatter, then merges `.vscode/settings.json`, then upserts `.github/copilot-instructions.md`.
+- `_setup_skills()` (line 408): runs `SkillsIntegration.setup` on a private helper class `_CopilotSkillsHelper` (not registered), then adds `mode: speckit.<name>` to each skill's frontmatter. Output goes to `.github/skills/speckit-<name>/SKILL.md`. No prompts and no VS Code settings.
+
+## Key data structures
+
+- `config`: name `GitHub Copilot`, folder `.github/`, commands_subdir `agents`, requires_cli `False`, install URL https://docs.github.com/en/copilot/concepts/agents/copilot-cli/about-copilot-cli.
+- `registrar_config`: dir `.github/agents`, format `markdown`, args `$ARGUMENTS`, extension `.agent.md`. `CommandRegistrar` uses it to place extension and preset commands.
+- `context_file = ".github/copilot-instructions.md"`. `multi_install_safe = False`.
+
+## Algorithms and business logic
+
+- `_merge_vscode_settings()` (line 449) adds only missing keys, one level deep, and never overwrites. A settings file that does not parse as strict JSON (for example JSONC with comments) is left alone and a warning prints the template. A newly created settings file is tracked in the manifest, a merged one is not, so uninstall never deletes the user's file.
+- `effective_invoke_separator()` returns `-` in skills mode and `.` otherwise.
+- `dispatch_command()` (line 166) runs `copilot -p <prompt>`. In agents mode it adds `--agent speckit.<stem>` and the prompt is only the user's arguments. In skills mode the prompt is `/speckit-<stem> <args>`. Skills mode is detected from `_skills_mode` or by finding `speckit-*/SKILL.md` under `.github/skills/`.
+- `--yolo` is added unless env `SPECKIT_COPILOT_ALLOW_ALL_TOOLS` is `0`. The old name `SPECKIT_ALLOW_ALL_TOOLS` still works and emits a deprecation warning (`_allow_all()`, line 27). Default is on.
+- `requires_cli` is false for the IDE install, yet `build_exec_args()` is overridden and returns `copilot -p <prompt> [--yolo] [--model m] [--output-format json]`, so workflows can still dispatch if the `copilot` binary exists.
+
+## Relationships
+
+- Imports `IntegrationBase` from `src/specify_cli/integrations/base.py`, `IntegrationManifest` from `manifest.py`.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("copilot")`.
+- Writes under `.github/`, to `.github/copilot-instructions.md` and to `.specify/integrations/copilot.manifest.json`.
+
+## Extension points and gotchas
+
+- `_skills_mode` is instance state on the shared registry object. `setup()` resets it each call, but `dispatch_command` can see a stale value. The code re-checks the project layout to compensate.
+- Commands registered later by extensions or presets also get a `.prompt.md` through `CommandRegistrar.write_copilot_prompt`.
+- Installing it beside another integration needs `--force`, because it is not declared multi-install safe.
+
+## Tests
+
+`tests/integrations/test_integration_copilot.py` has two classes and 44 tests. `TestCopilotIntegration` pins the `.agent.md` and `.prompt.md` counts, VS Code settings creation and merge, manifest tracking, uninstall round trip and the full file inventory. `TestCopilotSkillsMode` pins the skills layout, the `mode:` field and its idempotence, hyphen references, no prompts or settings in skills mode, invocation strings, dispatch layout detection, and that `setup()` resets skills mode.
 <!-- wiki:narrative:end -->

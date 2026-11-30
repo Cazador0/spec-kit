@@ -28,5 +28,23 @@ Direct files: 1 · Recursive files: 3 · Recursive code files: 3
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder is a Python package that holds tests for bundled extensions. Today it has one child, `git/`, which tests the `git` extension from `extensions/git/`. The folder's own `__init__.py` has a one-line docstring.
+
+## How it works
+
+`__init__.py` exists so pytest imports `tests.extensions.git.test_git_extension` as a package module. No fixtures or helpers live here.
+
+## Relationships
+
+No imports. The child `git/` imports `tests/conftest.py` for `requires_bash`.
+
+## Extension points and gotchas
+
+A new bundled extension gets its own subfolder with an `__init__.py` (for example `tests/extensions/<id>/`). Generic extension behavior stays in `tests/test_extensions.py`.
+
+## Tests
+
+See `tests/extensions/git/`.
 <!-- wiki:narrative:end -->

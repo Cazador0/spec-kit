@@ -34,5 +34,32 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`FanInStep` (`type: fan-in`) joins the outputs of earlier steps, typically a fan-out, into one result.
+
+## How it works
+
+1. `wait_for` lists step ids. For each id the step takes `context.steps[id]["output"]`, or `{}` if the step has not run.
+2. It sets `context.fan_in = {"results": [...]}` while it evaluates each `output:` value that contains `{{`, then restores the old `fan_in` in a `finally` block.
+3. The step output is `{"results": [...]}` plus the evaluated `output:` keys.
+
+## Algorithms and business logic
+
+- It does not wait. The engine is sequential, so earlier steps have already finished.
+- `validate()` needs `wait_for` as a non-empty list.
+- `output:` expressions can use `{{ fan_in.results | map('exit_code') }}`, since `map` supports dot paths.
+
+## Relationships
+
+Imports `workflows.base` and `workflows.expressions`. Reads `context.steps`.
+
+## Extension points and gotchas
+
+- A mistyped id in `wait_for` gives an empty dict, not an error.
+- Per-item ids from a fan-out look like `fan:template:0`. List those ids, or read the fan-out step's own `output.results`.
+
+## Tests
+
+`tests/test_workflows.py::TestFanInStep`.
 <!-- wiki:narrative:end -->

@@ -33,5 +33,42 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`TraeIntegration` installs the Spec Kit commands for Trae. Registry key: `trae`. Base class: `SkillsIntegration`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration trae` and `specify integration install trae` call it. Trae IDE reads skills from `.trae/skills/`. Command output was deprecated in v0.5.1, so `--skills` defaults to true.
+
+## How it works
+
+The class sets only metadata. `setup()` is inherited from `SkillsIntegration` (`base.py:1381`).
+
+1. `list_command_templates()` returns the 9 `.md` files of `templates/commands/` (or `core_pack/commands/` in a wheel).
+2. `process_template()` fills `{SCRIPT}` from the `scripts:` frontmatter, strips that block, keeps `$ARGUMENTS` as the argument placeholder, sets `__AGENT__` to `trae` and `__CONTEXT_FILE__` to `.trae/rules/project_rules.md`, then expands `__SPECKIT_COMMAND_X__` with separator `-`.
+3. Each result becomes `.trae/skills/speckit-<name>/SKILL.md` with double-quoted frontmatter values: `name`, `description`, `compatibility`, `metadata.author`, `metadata.source`.
+4. `write_file_and_record()` hashes each file into the manifest `.specify/integrations/trae.manifest.json`.
+5. `upsert_context_section()` adds a managed block between `<!-- SPECKIT START -->` and `<!-- SPECKIT END -->` in `.trae/rules/project_rules.md`.
+
+## Key data structures
+
+- `config`: name `Trae`, folder `.trae/`, commands_subdir `skills`, requires_cli `False`, no install URL.
+- `registrar_config`: dir `.trae/skills`, format `markdown`, args `$ARGUMENTS`, extension `/SKILL.md`. `CommandRegistrar` uses it to place extension and preset commands.
+- `context_file = ".trae/rules/project_rules.md"`. `multi_install_safe = True`.
+
+## Algorithms and business logic
+
+- No overrides. Output format and file naming come from the base class.
+- `requires_cli` is false, so `build_exec_args()` returns `None` and workflow `command` steps cannot dispatch to this agent.
+
+## Relationships
+
+- Imports `SkillsIntegration` from `src/specify_cli/integrations/base.py`.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("trae")`.
+- Writes under `.trae/`, to `.trae/rules/project_rules.md` and to `.specify/integrations/trae.manifest.json`.
+
+## Extension points and gotchas
+
+- Declared multi-install safe: it has a static agent root, command directory and context file, and `tests/integrations/test_registry.py` enforces that they do not overlap with other safe integrations.
+
+## Tests
+
+`tests/integrations/test_integration_trae.py` defines `TestTraeIntegration(SkillsIntegrationTests)`. It sets `KEY`, `FOLDER`, `COMMANDS_SUBDIR`, `REGISTRAR_DIR` and `CONTEXT_FILE`. The mixin in `test_integration_base_skills.py` supplies 27 tests: registration, config values, file creation and placement, template processing, manifest tracking, install and uninstall round trip, modified-file survival, context section upsert and removal, `--ai` auto-promotion, and the full file inventory for `sh` and `ps`.
 <!-- wiki:narrative:end -->

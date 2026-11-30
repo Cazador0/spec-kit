@@ -34,5 +34,30 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`IfThenStep` (`type: if`) runs one of two step lists depending on a condition. The folder is `if_then` because `if` is not a usable Python package name.
+
+## How it works
+
+1. `evaluate_condition(config["condition"], context)` gives a boolean.
+2. Return `next_steps` set to `then` when true, `else` otherwise (empty list when `else` is missing).
+3. Output is `{"condition_result": <bool>}`. The engine runs the returned steps with `step_offset=-1`.
+
+## Algorithms and business logic
+
+`validate()` requires `condition` and `then`, and both branches must be lists. Nested ids still need to be unique in the whole workflow, because `validate_workflow` walks `then` and `else`.
+
+## Relationships
+
+Imports `workflows.base` and `workflows.expressions.evaluate_condition`.
+
+## Extension points and gotchas
+
+- Write the condition as `"{{ ... }}"`. A bare string is non-empty and so true, except the literal `false`.
+- The step stays `completed` even when the chosen branch fails. The engine marks the run failed through the nested step.
+
+## Tests
+
+`tests/test_workflows.py::TestIfThenStep`.
 <!-- wiki:narrative:end -->

@@ -35,5 +35,39 @@ _None._
 - Tests that import this folder: [`tests/integrations/test_integration_forge.py`](../../../../tests/integrations/test_integration_forge.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`ForgeIntegration` installs the Spec Kit commands for Forge. Registry key: `forge`. Base class: `MarkdownIntegration`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration forge` and `specify integration install forge` call it. Forge (forgecode.dev) reads Markdown commands from `.forge/commands/`. It needs three changes to the standard output: a `{{parameters}}` placeholder, no `handoffs` key, and a hyphenated `name`.
+
+## How it works
+
+`setup()` (`forge/__init__.py:93`) repeats `MarkdownIntegration.setup()` and adds two steps per file: it forces any remaining `$ARGUMENTS` to `{{parameters}}`, then `_apply_forge_transformations()` (line 156) edits the frontmatter.
+
+## Key data structures
+
+- `config`: name `Forge`, folder `.forge/`, commands_subdir `commands`, requires_cli `True`, install URL https://forgecode.dev/docs/.
+- `registrar_config`: dir `.forge/commands`, format `markdown`, args `{{parameters}}`, extension `.md`. `CommandRegistrar` uses it to place extension and preset commands.
+- `context_file = "AGENTS.md"`. `multi_install_safe = False`.
+
+## Algorithms and business logic
+
+- `_apply_forge_transformations()` removes the `handoffs:` key and its indented lines (that Claude-only key makes Forge hang), and adds `name: speckit-<name>` when the frontmatter has none.
+- `format_forge_command_name()` (line 19) turns `plan`, `speckit.plan` and `speckit-plan` into `speckit-plan`, and dots in extension names into hyphens (`speckit.jira.sync-status` becomes `speckit-jira-sync-status`). It is idempotent. ZSH needs the hyphens.
+- `registrar_config` carries `strip_frontmatter_keys`, `inject_name` and `format_name`. `CommandRegistrar.register_commands` applies the same rules to extension and preset commands and to their aliases (`agents.py:483-545`).
+- CLI dispatch for workflows: `build_exec_args()` returns `["forge", "-p", <prompt>]`, plus `--model` and `--output-format json` when asked (`base.py`). The flags are a base-class default. Whether the real CLI accepts them is unclear from code.
+
+## Relationships
+
+- Imports `MarkdownIntegration` from `src/specify_cli/integrations/base.py`, `IntegrationManifest` from `manifest.py`.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("forge")`.
+- Writes under `.forge/`, to `AGENTS.md` and to `.specify/integrations/forge.manifest.json`.
+
+## Extension points and gotchas
+
+- The `setup()` override copies the base logic. A fix in `MarkdownIntegration.setup()` has to be repeated here.
+- Installing it beside another integration needs `--force`, because it is not declared multi-install safe.
+
+## Tests
+
+`tests/integrations/test_integration_forge.py` has three classes and 23 tests: `TestForgeCommandNameFormatter` (7 cases of the name function), `TestForgeIntegration` (file layout, `{{parameters}}`, handoffs stripped, `name` injected, uninstall) and `TestForgeCommandRegistrar` (extension names and aliases formatted for Forge only).
 <!-- wiki:narrative:end -->

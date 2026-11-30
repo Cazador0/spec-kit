@@ -35,5 +35,35 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`CommandStep` (`type: command`, the default) runs a Spec Kit command, such as `speckit.specify`, by handing it to an agent CLI. It is the main step of the bundled `speckit` workflow.
+
+## How it works
+
+1. Evaluate `input:` values with `evaluate_expression` (line 38).
+2. Resolve `integration` and `model`: step value, else workflow default. Values containing `{{` are evaluated.
+3. Merge `options`: workflow defaults, then step overrides (lines 51 to 54).
+4. `_try_dispatch()` (line 99) returns `None` when there is no integration key, the key is unknown, `build_exec_args("test")` is `None`, or `shutil.which(impl.key)` finds no binary. Otherwise it calls `impl.dispatch_command(command, args=..., project_root=..., model=...)`.
+5. Output carries `command`, `integration`, `model`, `options`, `input`, `exit_code`, `stdout`, `stderr`, `dispatched`.
+
+## Algorithms and business logic
+
+- Exit code 0 gives `COMPLETED`. Any other code gives `FAILED` with stderr, or `Command exited with code N`.
+- No dispatch gives `FAILED`, `exit_code` 1, `dispatched False`, and a message that names the integration and suggests `specify integration list`.
+- The CLI output streams to the terminal. `stdout` and `stderr` in the result are empty strings in that mode (the class docstring says full capture is planned).
+- `validate()` requires a `command` field.
+
+## Relationships
+
+Imports `specify_cli.integrations.get_integration`, `workflows.base` and `workflows.expressions`. Spawns the agent binary named by the integration key. Uses `context.project_root` as the working directory.
+
+## Extension points and gotchas
+
+- `options` is merged and recorded, but never passed to `dispatch_command`, so step options have no effect on the CLI call.
+- The binary name is the integration key (`impl.key`), which may not match the installed executable.
+
+## Tests
+
+`tests/test_workflows.py::TestCommandStep` and `TestBuildExecArgs` cover dispatch, missing CLI, exit codes, expression input and validation.
 <!-- wiki:narrative:end -->

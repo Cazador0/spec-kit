@@ -60,5 +60,71 @@ Direct files: 18 · Recursive files: 280 · Recursive code files: 126
 - scripts: `specify`
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+Spec Kit is a Python CLI named `specify` (package `specify-cli`, version 0.8.5.dev0) plus the templates, scripts and agent command files it installs. The CLI sets up a project for spec-driven development: a `.specify/` tree, an AI agent's command files, and a git-aware script set. The agent then runs nine slash commands: constitution, specify, clarify, plan, tasks, analyze, checklist, implement, taskstoissues. This repo is a fork of GitHub's Spec Kit and is documented as it stands. One install gives 29 agent integrations, one bundled extension (`git`), one bundled preset (`lean`) and one bundled workflow (`speckit`).
+
+## Architecture overview
+
+The CLI is one Typer app in `src/specify_cli/__init__.py` (5869 lines). It has three top-level commands (`init`, `check`, `version`) and five sub-apps: `self`, `integration`, `extension`, `preset`, `workflow`. Four sub-apps carry a nested `catalog` sub-app (`extension`, `preset`, `integration`, `workflow`).
+
+Each layer owns one kind of installable thing.
+
+- Integrations (`src/specify_cli/integrations/`): 29 agent adapters. Each writes command files in the agent's format and records a SHA-256 manifest, so uninstall never deletes edited files.
+- Registrar (`agents.py`): writes extension and preset commands into every installed agent directory, in that agent's format.
+- Extensions (`extensions.py`): add namespaced commands (`speckit.<ext>.<cmd>`), config and hooks. Registry file: `.specify/extensions/.registry`.
+- Presets (`presets.py`): override templates and commands through a 5-tier priority stack, with replace, prepend, append and wrap strategies.
+- Workflows (`workflows/`): a YAML engine with 10 step types and resumable run state.
+- Assets: `templates/`, `scripts/bash`, `scripts/powershell`, `extensions/git`, `presets/lean` and `workflows/speckit`. `pyproject.toml` force-includes them into the wheel as `specify_cli/core_pack/`, so `init` works offline.
+
+```mermaid
+flowchart TD
+    CLI["specify_cli/__init__.py: Typer app"] --> INT["integrations/: 29 agents, manifest, catalog"]
+    CLI --> EXT["extensions.py: manifest, registry, hooks, catalog"]
+    CLI --> PRE["presets.py: resolver, strategies, catalog"]
+    CLI --> WF["workflows/: engine, expressions, 10 steps"]
+    CLI --> SHR["shared_infra.py: copy scripts and templates"]
+    EXT --> REG["agents.py: CommandRegistrar"]
+    PRE --> REG
+    REG --> INT
+    WF --> INT
+    SHR --> ASSETS["core_pack: templates, scripts, git ext, lean, speckit"]
+    INT --> ASSETS
+    CLI --> STATE[".specify/ state: integration.json, init-options.json, registries"]
+```
+
+Entry points:
+
+- Console script `specify` maps to `specify_cli:main` (`pyproject.toml`), which calls `app()` (`__init__.py:5865`).
+- `python -m src.specify_cli` runs the same app from a checkout (`docs/local-development.md`).
+
+## Install, run and test
+
+- Install a release: `uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@vX.Y.Z` (`README.md`).
+- Editable install: `uv pip install -e .`, then `specify --help`.
+- Create a project: `specify init my-project --integration claude`. Existing directory: `specify init --here --integration claude`.
+- Check tools: `specify check`. Version: `specify --version`. Update check: `specify self check`.
+- Test: `uv sync --extra test`, then `uv run pytest` (`.github/workflows/test.yml`). The suite has about 1359 `def test_` functions in 60 test files.
+- Lint: `uvx ruff check src/`. Markdown: markdownlint-cli2 on all `*.md` except `extensions/**`.
+- Python 3.11 or later. Runtime dependencies: typer, click, rich, platformdirs, readchar, pyyaml, packaging, pathspec, json5.
+
+## Project state written by `specify init`
+
+All of it sits under `.specify/` in the user project: `integration.json` (default and installed agents), `init-options.json` (ai, script, branch numbering, context file), `integrations/<key>.manifest.json`, `integrations/speckit.manifest.json` (shared scripts and templates), `scripts/`, `templates/`, `memory/constitution.md`, `extensions/`, `extensions.yml` (hooks), `presets/`, `workflows/`.
+
+## Extension points and gotchas
+
+- To add an agent, add a subpackage under `src/specify_cli/integrations/` and register it in `_register_builtins()`. `AGENTS.md` has the recipe.
+- Catalog URLs are fixed to `github/spec-kit` on `main`. A fork reads upstream catalogs unless an env var such as `SPECKIT_CATALOG_URL` or a `.specify/*-catalogs.yml` file overrides them.
+- `EOF` at the repo root is a tracked, empty (0 byte) file. It looks like a shell heredoc leftover.
+- `--no-git` is deprecated and scheduled for removal in v0.10.0 (`__init__.py`, `init`).
+
+## Reading order
+
+1. `README.md` and `spec-driven.md` for the method.
+2. `AGENTS.md` for the integration model.
+3. `src/specify_cli/WIKI.md`, then `integrations/` and `workflows/`.
+4. `templates/commands/` for the nine prompts.
+5. `scripts/bash/` for branch and path logic.
+6. `tests/WIKI.md` for what is pinned.
 <!-- wiki:narrative:end -->

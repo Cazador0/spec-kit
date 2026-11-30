@@ -34,5 +34,33 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`ShellStep` (`type: shell`) runs a local shell command, for example a test run or a file check, between agent steps.
+
+## How it works
+
+1. Read `run:`. If it contains `{{`, render it with `evaluate_expression`.
+2. `subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=context.project_root or ".", timeout=300)` (lines 33 to 39).
+3. Return `output = {exit_code, stdout, stderr}`.
+
+## Algorithms and business logic
+
+- Exit 0 gives `COMPLETED`. Non-zero gives `FAILED` with `Shell command exited with code N`.
+- Timeout (300 seconds) gives `FAILED`, `exit_code` -1, stderr `timeout`. `OSError` gives `FAILED` with exit -1.
+- `validate()` requires `run`.
+
+## Relationships
+
+Uses `subprocess` and `workflows.expressions`. Runs in the project root. Unlike the agent steps it captures output, so later steps can read `steps.<id>.output.stdout`.
+
+## Extension points and gotchas
+
+- `shell=True` is deliberate (comment at line 28) to allow pipes and redirects. A workflow installed from a catalog can run any command, so review it before `specify workflow add`.
+- Expression values are placed into the command string without escaping. Input values from users can inject shell syntax.
+- The 300 second limit is fixed.
+
+## Tests
+
+`tests/test_workflows.py::TestShellStep`.
 <!-- wiki:narrative:end -->

@@ -1021,5 +1021,55 @@ Direct files: 15 · Recursive files: 65 · Recursive code files: 60
 - Tests that import this folder: [`tests/extensions/git/test_git_extension.py`](extensions/git/test_git_extension.py), [`tests/integrations/test_cli.py`](integrations/test_cli.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder is the pytest suite for the whole repo: CLI commands, the four managers, the shell scripts, the bundled assets and the 29 integrations. CI runs it on Ubuntu and Windows with Python 3.11, 3.12 and 3.13 (`.github/workflows/test.yml`). Developers run `uv sync --extra test` then `uv run pytest`. `pyproject.toml` sets `testpaths = ["tests"]`, `--strict-markers` and `--tb=short`.
+
+## Fixtures, fakes and helpers
+
+- `conftest.py` (68 lines) holds two shared helpers. `requires_bash` is a skip marker. It probes `bash -c "echo ok"`, and on Windows accepts only Git for Windows bash (MSYS, MINGW or CYGWIN), because the WSL launcher cannot use native paths. Env `SPECKIT_TEST_BASH=1` forces it on. `strip_ansi()` removes Rich colour codes from CLI output.
+- `tests/__init__.py` makes `tests` a package, so files import `from tests.conftest import ...`.
+- Project fixtures use `tmp_path`. A test builds a `.specify/` tree, or runs `specify init` through Typer's `CliRunner`, usually with `os.chdir(tmp)` in a `try` and `finally`.
+- Extension and preset tests build manifests from fixtures such as `valid_manifest_data`, `extension_dir`, `valid_pack_data` and `pack_dir`. They also install the repo's `presets/self-test`, `presets/lean` and `extensions/git`.
+- Script tests copy `scripts/` into a temporary git repo and run `bash` or `pwsh` through `subprocess`. PowerShell tests skip when `pwsh` is missing.
+- Network is mocked with `unittest.mock.patch` on `urllib.request.urlopen`.
+
+## What the suite pins
+
+| File | Test functions | Pins |
+|---|---:|---|
+| `test_presets.py` | 244 | preset manifest rules, registry priority, 5-tier resolver, strategies (replace, prepend, append, wrap), skills, enable and disable, catalogs, lean and self-test presets |
+| `test_extensions.py` | 185 | manifest validation and command-name auto-correction, registry, install and remove, registrar, `.extensionignore`, catalog stack, priority, hooks |
+| `test_workflows.py` | 126 | step registry, expressions, all 10 step types, validation, engine, run state, catalogs |
+| `test_timestamp_branches.py` | 80 | branch naming (sequential and timestamp), prefix lookup, dry run, `GIT_BRANCH_NAME`, feature directory resolution, in bash and PowerShell |
+| `test_upgrade.py` | 34 | `specify self check` and the `self upgrade` stub |
+| `test_extension_skills.py` | 28 | extension commands as agent skills |
+| `test_agent_config_consistency.py` | 24 | agent config, registrar and `--ai` help stay in sync, devcontainer Kiro hash is pinned |
+| `test_merge.py` | 11 | JSON settings merge |
+| `test_check_tool.py` | 8 | tool detection (Claude local paths, Kiro fallback) |
+| `test_registrar_path_traversal.py` | 7 | command names and aliases cannot escape the agent directory |
+| `test_branch_numbering.py` | 6 | `--branch-numbering` is saved and validated |
+| `test_setup_plan_feature_json.py` | 5 | `setup-plan` with and without `.specify/feature.json` |
+| `test_cli_version.py` | 3 | `--version` and `-V`, including with a subcommand |
+
+The suite has 1359 test functions in 60 files. The four integration mixins run once per agent, so the collected total is higher (about 1830 by count, before parametrization; computed, not run).
+
+## Relationships
+
+- Imports `specify_cli` (CLI app, `agents`, `extensions`, `presets`, `workflows`, `integrations`, `_github_http`). Third-party: `pytest`, `typer`, `yaml`.
+- Reads repo files directly: `scripts/`, `extensions/git/`, `presets/lean`, `presets/self-test`, `templates/`, `.devcontainer/post-create.sh`.
+- Env vars used: `SPECKIT_TEST_BASH`, `SPECIFY_*` (stripped in `test_setup_plan_feature_json.py`), git identity variables, `GH_TOKEN` and `GITHUB_TOKEN` sentinels in `test_upgrade.py`.
+- Subfolders: `extensions/` (git extension scripts), `hooks/` (manual agent test project), `integrations/` (29 agents plus catalog, manifest, state, CLI).
+
+## Extension points and gotchas
+
+- New agent: add `tests/integrations/test_integration_<key>.py` that subclasses one of the four mixins.
+- `test_upgrade.py` states the rule that every test touching `self check` must mock `urlopen`. Nothing enforces it, and `pytest-socket` is only suggested.
+- Tests change the working directory. Run them without parallel workers that share a process.
+- `test_registrar_path_traversal.py` and `test_merge.py` import module functions straight from `specify_cli`.
+- Git-based tests need `git`. Bash tests are skipped without bash, so a Windows run without Git Bash covers far less.
+
+## Tests
+
+This is the test folder. Run one file with `uv run pytest tests/test_merge.py -q`.
 <!-- wiki:narrative:end -->

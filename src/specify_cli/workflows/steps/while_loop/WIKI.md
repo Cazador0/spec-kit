@@ -34,5 +34,31 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`WhileStep` (`type: while`) repeats nested steps while a condition is true. The folder is `while_loop` because `while` is a Python keyword.
+
+## How it works
+
+1. `execute()` evaluates `condition` once. When true it returns the `steps:` list as `next_steps`, with output `condition_result: true`, `max_iterations` and `loop_type: while`. When false it returns no steps.
+2. The engine runs the body, then re-evaluates `step_config["condition"]` before every extra pass (`engine.py:632-660`).
+
+## Algorithms and business logic
+
+- `max_iterations` defaults to 10 and must be an integer of 1 or more. The cap includes the first pass, so the body runs at most `max_iterations` times.
+- From pass 2 the engine renames nested ids to `<while id>:<child id>:<n>`, so each pass keeps its own results.
+- If the condition is false at the start, the body never runs.
+
+## Relationships
+
+Imports `workflows.base` and `workflows.expressions.evaluate_condition`. The loop logic lives in `workflows/engine.py`, not here.
+
+## Extension points and gotchas
+
+- The cap is silent. A loop that hits it ends with status `completed`.
+- `can_resume` is not overridden. Resume after a pause inside a loop restarts the whole loop step.
+
+## Tests
+
+`tests/test_workflows.py::TestWhileStep`.
 <!-- wiki:narrative:end -->

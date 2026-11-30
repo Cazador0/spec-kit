@@ -34,5 +34,32 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`SwitchStep` (`type: switch`) picks one of several step lists by the value of an expression.
+
+## How it works
+
+1. `evaluate_expression(config["expression"])` gives a value.
+2. The value becomes a string (`None` becomes `""`). The step compares it with each key of `cases:` after `str()`.
+3. First match returns that case's list as `next_steps`, with output `matched_case` and `expression_value`. No match returns `default:` (empty list if absent) with `matched_case: "__default__"`.
+
+## Algorithms and business logic
+
+String coercion means YAML keys such as `1` match the text `"1"`. A YAML `true` key becomes the string `"True"`, and so does a Python `True` value, so those match. The lowercase text `"true"` does not match.
+
+`validate()` requires `expression`, `cases` as a mapping whose values are lists, and `default` as a list when present.
+
+## Relationships
+
+Imports `workflows.base` and `workflows.expressions`. The engine's validator also walks `cases` and `default` for duplicate step ids.
+
+## Extension points and gotchas
+
+- Matching is exact and case-sensitive. There is no range or pattern match.
+- Only the first matching case runs, in YAML order.
+
+## Tests
+
+`tests/test_workflows.py::TestSwitchStep`.
 <!-- wiki:narrative:end -->

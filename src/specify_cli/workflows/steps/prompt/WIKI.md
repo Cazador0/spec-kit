@@ -35,5 +35,32 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`PromptStep` (`type: prompt`) sends an inline prompt string to an agent CLI. It suits one-off instructions that are not an installed Spec Kit command.
+
+## How it works
+
+1. `evaluate_expression(prompt)` renders the `prompt:` text and coerces it to `str` (line 41).
+2. Integration and model resolve like the `command` step.
+3. `_try_dispatch()` (line 98) returns `None` when the prompt is empty, the integration is unknown, `build_exec_args(prompt, model=model, output_json=False)` is `None`, or the binary is missing.
+4. It runs `subprocess.run(exec_args, text=True, cwd=project_root)`, streaming output to the terminal. `KeyboardInterrupt` returns exit code 130. `OSError` returns `None`.
+5. Output holds `prompt`, `integration`, `model`, `exit_code`, `stdout`, `stderr`, `dispatched`.
+
+## Algorithms and business logic
+
+Exit 0 gives `COMPLETED`, any other code `FAILED`. A failed dispatch gives `FAILED` with `exit_code` 1. There is no timeout, because the user can interrupt.
+
+## Relationships
+
+Imports `get_integration`, `workflows.base`, `workflows.expressions`, `shutil`, `subprocess`. It does not call `dispatch_command`, so integration-specific dispatch (Copilot `--agent`, opencode `--command`) does not apply. It uses `build_exec_args` only.
+
+## Extension points and gotchas
+
+- An empty prompt reports "CLI not found or not installed", which is misleading.
+- Required field: `prompt` (`validate()`).
+
+## Tests
+
+`tests/test_workflows.py::TestPromptStep`.
 <!-- wiki:narrative:end -->

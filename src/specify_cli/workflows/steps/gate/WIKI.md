@@ -35,5 +35,40 @@ _None._
 - Tests that import this folder: [`tests/test_workflows.py`](../../../../../tests/test_workflows.py)
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`GateStep` (`type: gate`) stops a workflow for a human decision, such as reviewing a generated spec before planning.
+
+## How it works
+
+1. Render `message` and `show_file` when they contain `{{`.
+2. `options` default to `["approve", "reject"]`. `on_reject` defaults to `abort`.
+3. When `sys.stdin` is not a TTY (line 47), return `PAUSED` with `choice: None`. The run waits for `specify workflow resume <id>`, which re-runs the gate.
+4. In a terminal, `_prompt()` prints a numbered box. The user types a number or an option name. EOF or Ctrl+C picks the last option.
+5. The choice goes to `output.choice`.
+
+## Algorithms and business logic
+
+Rejection is the exact string `reject` or `abort` (line 54):
+
+- `on_reject: abort`: `FAILED` with `output.aborted`, which the engine turns into run status `ABORTED`.
+- `on_reject: retry`: `PAUSED`, so the next resume asks again.
+- `on_reject: skip`: `COMPLETED`, and later steps read `steps.<id>.output.choice`.
+- Any other choice completes the step.
+
+`validate()` requires `message`, a non-empty list of string `options`, and `on_reject` in `abort`, `skip`, `retry`. For `abort` and `retry` at least one option must be `reject` or `abort`.
+
+## Relationships
+
+Imports `sys`, `workflows.base`, `workflows.expressions`. No file or network access.
+
+## Extension points and gotchas
+
+- Validation lowercases option names (line 116), but the runtime check at line 54 is case-sensitive. An option spelled `Reject` passes validation and then counts as approval.
+- `show_file` is stored in the output. The gate does not print the file.
+- The gate always pauses in CI, so unattended runs stop at the first gate.
+
+## Tests
+
+`tests/test_workflows.py::TestGateStep`.
 <!-- wiki:narrative:end -->

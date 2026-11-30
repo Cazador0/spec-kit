@@ -18,5 +18,31 @@ _None._
 | [`extensions.yml`](extensions.yml) | YAML | 34 | 960 | keys: hooks |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder is the `.specify/` directory of the mock project in `tests/hooks/`. Its single file, `extensions.yml`, is the hook config an agent reads in the manual hook test.
+
+## How it works
+
+`extensions.yml` (34 lines) has a top-level `hooks:` map with four events. Each event holds a list of entries with `id`, `enabled`, `optional`, `extension` (`test-extension`), `command`, `description` and, for optional hooks, `prompt`:
+
+| Event | Command | Optional |
+|---|---|---|
+| `before_implement` | `pre_implement_test` | no |
+| `after_implement` | `post_implement_test` | yes |
+| `before_tasks` | `pre_tasks_test` | no |
+| `after_tasks` | `post_tasks_test` | yes |
+
+## Relationships
+
+Same path and shape as the real project config `.specify/extensions.yml` that `HookExecutor` reads (`src/specify_cli/extensions.py:2412`). The command names are not real extension commands, so the agent can only print them.
+
+## Extension points and gotchas
+
+- The file is inside a directory named `.specify`, so `tests/hooks/` must stay the working project root for the manual test.
+- `id` is extra. The real hook records have no `id`.
+
+## Tests
+
+None. See `tests/hooks/TESTING.md`.
 <!-- wiki:narrative:end -->

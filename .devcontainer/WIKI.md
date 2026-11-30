@@ -19,5 +19,40 @@ _None._
 | [`post-create.sh`](post-create.sh) | Shell | 114 | 3271 | Exit immediately on error, treat unset variables as an error, and fail if any command in a pipeline fails. |
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+The folder defines the contributor dev container. It gives a ready Python 3.13 workspace with every supported agent CLI that has an npm or pip installer. Dev container tools such as VS Code and Codespaces read `devcontainer.json`.
+
+## How it works
+
+1. `devcontainer.json` uses image `mcr.microsoft.com/devcontainers/python:3.13-trixie`. Features: common-utils (zsh, user `devcontainer`), dotnet LTS, git, node LTS.
+2. It forwards port 8080 for the DocFX documentation site.
+3. `postCreateCommand` makes `post-create.sh` executable and runs it. `postStartCommand` adds the workspace to git `safe.directory`.
+4. VS Code gets extensions for Copilot, Codex, Kilo Code, Roo Code, Claude Code, GitLens and git-graph. It recommends five prompt files (`speckit.constitution`, `specify`, `plan`, `tasks`, `implement`) and auto-approves terminal use of `.specify/scripts/bash/` and `.specify/scripts/powershell/`.
+5. `post-create.sh` (114 lines) runs under `set -euo pipefail`. Its `run_command` helper evals a command, hides output, and prints it only on failure.
+
+## Algorithms and business logic
+
+`post-create.sh` installs, in order:
+
+- npm global `@latest`: Copilot CLI, Claude Code, Codex, Gemini, Auggie, Qwen Code, OpenCode, Junie, Pi, CodeBuddy.
+- Kiro CLI: downloads `https://kiro.dev/install.sh` to a temp file, checks it against a pinned SHA-256, then runs it. It accepts either `kiro-cli` or `kiro` on PATH and runs `--help` as a smoke test.
+- Kimi CLI and `uv` through `pipx`. DocFX through `dotnet tool update -g docfx`.
+- It ends with `apt-get autoclean` and `clean`.
+
+## Relationships
+
+- Network: npm registry, kiro.dev, PyPI, NuGet.
+- Reads no env vars. Mounts the workspace and uses the container user `devcontainer`.
+- `tests/test_agent_config_consistency.py` reads `post-create.sh` as text.
+
+## Extension points and gotchas
+
+- All npm installs use `@latest`, so two builds can differ.
+- The Kiro hash must be edited whenever upstream changes its installer. A mismatch stops the whole script.
+- The `devcontainer.json` file holds comments, so it is JSONC, not strict JSON.
+
+## Tests
+
+`tests/test_agent_config_consistency.py` asserts that `post-create.sh` contains the pinned `KIRO_INSTALLER_SHA256` line and a `sha256sum -c -` check. Nothing else here is tested.
 <!-- wiki:narrative:end -->

@@ -32,5 +32,42 @@ _None._
 - Tests that import this folder: _none_
 <!-- wiki:auto:end -->
 <!-- wiki:narrative:start -->
-_Narrative pending._
+## Purpose
+
+`JunieIntegration` installs the Spec Kit commands for Junie. Registry key: `junie`. Base class: `MarkdownIntegration`. `_register_builtins()` in `src/specify_cli/integrations/__init__.py` creates one instance at import time. `specify init --integration junie` and `specify integration install junie` call it. Junie is the JetBrains agent. Its context file sits inside `.junie/`, not at the repo root.
+
+## How it works
+
+The class sets only metadata. `setup()` is inherited from `MarkdownIntegration` (`base.py:857`).
+
+1. `list_command_templates()` returns the 9 `.md` files of `templates/commands/` (or `core_pack/commands/` in a wheel).
+2. `process_template()` fills `{SCRIPT}` from the `scripts:` frontmatter, strips that block, keeps `$ARGUMENTS` as the argument placeholder, sets `__AGENT__` to `junie` and `__CONTEXT_FILE__` to `.junie/AGENTS.md`, then expands `__SPECKIT_COMMAND_X__` with separator `.`.
+3. Each result is written to `.junie/commands/speckit.<name>.md` with LF line endings.
+4. `write_file_and_record()` hashes each file into the manifest `.specify/integrations/junie.manifest.json`.
+5. `upsert_context_section()` adds a managed block between `<!-- SPECKIT START -->` and `<!-- SPECKIT END -->` in `.junie/AGENTS.md`.
+
+## Key data structures
+
+- `config`: name `Junie`, folder `.junie/`, commands_subdir `commands`, requires_cli `True`, install URL https://junie.jetbrains.com/.
+- `registrar_config`: dir `.junie/commands`, format `markdown`, args `$ARGUMENTS`, extension `.md`. `CommandRegistrar` uses it to place extension and preset commands.
+- `context_file = ".junie/AGENTS.md"`. `multi_install_safe = True`.
+
+## Algorithms and business logic
+
+- No overrides. Output format and file naming come from the base class.
+- CLI dispatch for workflows: `build_exec_args()` returns `["junie", "-p", <prompt>]`, plus `--model` and `--output-format json` when asked (`base.py`). The flags are a base-class default. Whether the real CLI accepts them is unclear from code.
+
+## Relationships
+
+- Imports `MarkdownIntegration` from `src/specify_cli/integrations/base.py`.
+- Registered by `src/specify_cli/integrations/__init__.py`. Other code reaches it through `get_integration("junie")`.
+- Writes under `.junie/`, to `.junie/AGENTS.md` and to `.specify/integrations/junie.manifest.json`.
+
+## Extension points and gotchas
+
+- Declared multi-install safe: it has a static agent root, command directory and context file, and `tests/integrations/test_registry.py` enforces that they do not overlap with other safe integrations.
+
+## Tests
+
+`tests/integrations/test_integration_junie.py` defines `TestJunieIntegration(MarkdownIntegrationTests)`. It sets `KEY`, `FOLDER`, `COMMANDS_SUBDIR`, `REGISTRAR_DIR` and `CONTEXT_FILE`. The mixin in `test_integration_base_markdown.py` supplies 20 tests: registration, config values, file creation and placement, template processing, manifest tracking, install and uninstall round trip, modified-file survival, context section upsert and removal, `--ai` auto-promotion, and the full file inventory for `sh` and `ps`.
 <!-- wiki:narrative:end -->
