@@ -1,0 +1,590 @@
+[
+  {
+    "path": ".",
+    "tier": "mixed",
+    "files": 280,
+    "code_files": 126,
+    "wiki_file": "WIKI.md"
+  },
+  {
+    "path": ".devcontainer",
+    "tier": "code",
+    "files": 2,
+    "code_files": 1,
+    "wiki_file": ".devcontainer/WIKI.md"
+  },
+  {
+    "path": ".github",
+    "tier": "mixed",
+    "files": 17,
+    "code_files": 0,
+    "wiki_file": ".github/WIKI.md"
+  },
+  {
+    "path": ".github/ISSUE_TEMPLATE",
+    "tier": "config",
+    "files": 6,
+    "code_files": 0,
+    "wiki_file": ".github/ISSUE_TEMPLATE/WIKI.md"
+  },
+  {
+    "path": ".github/workflows",
+    "tier": "config",
+    "files": 8,
+    "code_files": 0,
+    "wiki_file": ".github/workflows/WIKI.md"
+  },
+  {
+    "path": "docs",
+    "tier": "docs",
+    "files": 18,
+    "code_files": 0,
+    "wiki_file": "docs/WIKI.md"
+  },
+  {
+    "path": "docs/community",
+    "tier": "docs",
+    "files": 3,
+    "code_files": 0,
+    "wiki_file": "docs/community/WIKI.md"
+  },
+  {
+    "path": "docs/reference",
+    "tier": "docs",
+    "files": 6,
+    "code_files": 0,
+    "wiki_file": "docs/reference/WIKI.md"
+  },
+  {
+    "path": "extensions",
+    "tier": "docs",
+    "files": 35,
+    "code_files": 4,
+    "wiki_file": "extensions/WIKI.md"
+  },
+  {
+    "path": "extensions/git",
+    "tier": "config",
+    "files": 17,
+    "code_files": 4,
+    "wiki_file": "extensions/git/WIKI.md"
+  },
+  {
+    "path": "extensions/git/commands",
+    "tier": "docs",
+    "files": 5,
+    "code_files": 0,
+    "wiki_file": "extensions/git/commands/WIKI.md"
+  },
+  {
+    "path": "extensions/git/scripts/bash",
+    "tier": "code",
+    "files": 4,
+    "code_files": 4,
+    "wiki_file": "extensions/git/scripts/bash/WIKI.md"
+  },
+  {
+    "path": "extensions/git/scripts/powershell",
+    "tier": "data",
+    "files": 4,
+    "code_files": 0,
+    "wiki_file": "extensions/git/scripts/powershell/WIKI.md"
+  },
+  {
+    "path": "extensions/selftest",
+    "tier": "config",
+    "files": 2,
+    "code_files": 0,
+    "wiki_file": "extensions/selftest/WIKI.md"
+  },
+  {
+    "path": "extensions/selftest/commands",
+    "tier": "docs",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "extensions/selftest/commands/WIKI.md"
+  },
+  {
+    "path": "extensions/template",
+    "tier": "mixed",
+    "files": 8,
+    "code_files": 0,
+    "wiki_file": "extensions/template/WIKI.md"
+  },
+  {
+    "path": "extensions/template/commands",
+    "tier": "docs",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "extensions/template/commands/WIKI.md"
+  },
+  {
+    "path": "integrations",
+    "tier": "mixed",
+    "files": 4,
+    "code_files": 0,
+    "wiki_file": "integrations/WIKI.md"
+  },
+  {
+    "path": "media",
+    "tier": "data",
+    "files": 5,
+    "code_files": 0,
+    "wiki_file": "media/WIKI.md"
+  },
+  {
+    "path": "newsletters",
+    "tier": "docs",
+    "files": 3,
+    "code_files": 0,
+    "wiki_file": "newsletters/WIKI.md"
+  },
+  {
+    "path": "presets",
+    "tier": "docs",
+    "files": 27,
+    "code_files": 0,
+    "wiki_file": "presets/WIKI.md"
+  },
+  {
+    "path": "presets/lean",
+    "tier": "mixed",
+    "files": 7,
+    "code_files": 0,
+    "wiki_file": "presets/lean/WIKI.md"
+  },
+  {
+    "path": "presets/lean/commands",
+    "tier": "docs",
+    "files": 5,
+    "code_files": 0,
+    "wiki_file": "presets/lean/commands/WIKI.md"
+  },
+  {
+    "path": "presets/scaffold",
+    "tier": "mixed",
+    "files": 6,
+    "code_files": 0,
+    "wiki_file": "presets/scaffold/WIKI.md"
+  },
+  {
+    "path": "presets/scaffold/commands",
+    "tier": "docs",
+    "files": 2,
+    "code_files": 0,
+    "wiki_file": "presets/scaffold/commands/WIKI.md"
+  },
+  {
+    "path": "presets/scaffold/templates",
+    "tier": "docs",
+    "files": 2,
+    "code_files": 0,
+    "wiki_file": "presets/scaffold/templates/WIKI.md"
+  },
+  {
+    "path": "presets/self-test",
+    "tier": "config",
+    "files": 9,
+    "code_files": 0,
+    "wiki_file": "presets/self-test/WIKI.md"
+  },
+  {
+    "path": "presets/self-test/commands",
+    "tier": "docs",
+    "files": 2,
+    "code_files": 0,
+    "wiki_file": "presets/self-test/commands/WIKI.md"
+  },
+  {
+    "path": "presets/self-test/templates",
+    "tier": "docs",
+    "files": 6,
+    "code_files": 0,
+    "wiki_file": "presets/self-test/templates/WIKI.md"
+  },
+  {
+    "path": "scripts/bash",
+    "tier": "code",
+    "files": 4,
+    "code_files": 4,
+    "wiki_file": "scripts/bash/WIKI.md"
+  },
+  {
+    "path": "scripts/powershell",
+    "tier": "data",
+    "files": 4,
+    "code_files": 0,
+    "wiki_file": "scripts/powershell/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli",
+    "tier": "code",
+    "files": 57,
+    "code_files": 57,
+    "wiki_file": "src/specify_cli/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations",
+    "tier": "code",
+    "files": 33,
+    "code_files": 33,
+    "wiki_file": "src/specify_cli/integrations/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/agy",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/agy/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/amp",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/amp/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/auggie",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/auggie/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/bob",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/bob/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/claude",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/claude/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/codebuddy",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/codebuddy/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/codex",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/codex/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/copilot",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/copilot/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/cursor_agent",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/cursor_agent/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/devin",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/devin/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/forge",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/forge/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/gemini",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/gemini/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/generic",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/generic/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/goose",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/goose/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/iflow",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/iflow/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/junie",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/junie/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/kilocode",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/kilocode/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/kimi",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/kimi/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/kiro_cli",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/kiro_cli/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/opencode",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/opencode/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/pi",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/pi/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/qodercli",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/qodercli/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/qwen",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/qwen/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/roo",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/roo/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/shai",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/shai/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/tabnine",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/tabnine/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/trae",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/trae/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/vibe",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/vibe/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/integrations/windsurf",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/integrations/windsurf/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows",
+    "tier": "code",
+    "files": 16,
+    "code_files": 16,
+    "wiki_file": "src/specify_cli/workflows/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps",
+    "tier": "code",
+    "files": 11,
+    "code_files": 11,
+    "wiki_file": "src/specify_cli/workflows/steps/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/command",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/command/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/do_while",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/do_while/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/fan_in",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/fan_in/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/fan_out",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/fan_out/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/gate",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/gate/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/if_then",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/if_then/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/prompt",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/prompt/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/shell",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/shell/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/switch",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/switch/WIKI.md"
+  },
+  {
+    "path": "src/specify_cli/workflows/steps/while_loop",
+    "tier": "code",
+    "files": 1,
+    "code_files": 1,
+    "wiki_file": "src/specify_cli/workflows/steps/while_loop/WIKI.md"
+  },
+  {
+    "path": "templates",
+    "tier": "docs",
+    "files": 15,
+    "code_files": 0,
+    "wiki_file": "templates/WIKI.md"
+  },
+  {
+    "path": "templates/commands",
+    "tier": "docs",
+    "files": 9,
+    "code_files": 0,
+    "wiki_file": "templates/commands/WIKI.md"
+  },
+  {
+    "path": "tests",
+    "tier": "tests",
+    "files": 65,
+    "code_files": 60,
+    "wiki_file": "tests/WIKI.md"
+  },
+  {
+    "path": "tests/extensions",
+    "tier": "tests",
+    "files": 3,
+    "code_files": 3,
+    "wiki_file": "tests/extensions/WIKI.md"
+  },
+  {
+    "path": "tests/extensions/git",
+    "tier": "tests",
+    "files": 2,
+    "code_files": 2,
+    "wiki_file": "tests/extensions/git/WIKI.md"
+  },
+  {
+    "path": "tests/hooks",
+    "tier": "tests",
+    "files": 5,
+    "code_files": 0,
+    "wiki_file": "tests/hooks/WIKI.md"
+  },
+  {
+    "path": "tests/hooks/.specify",
+    "tier": "tests",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "tests/hooks/.specify/WIKI.md"
+  },
+  {
+    "path": "tests/integrations",
+    "tier": "tests",
+    "files": 42,
+    "code_files": 42,
+    "wiki_file": "tests/integrations/WIKI.md"
+  },
+  {
+    "path": "workflows",
+    "tier": "docs",
+    "files": 6,
+    "code_files": 0,
+    "wiki_file": "workflows/WIKI.md"
+  },
+  {
+    "path": "workflows/speckit",
+    "tier": "config",
+    "files": 1,
+    "code_files": 0,
+    "wiki_file": "workflows/speckit/WIKI.md"
+  }
+]
